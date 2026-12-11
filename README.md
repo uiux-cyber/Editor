@@ -11,10 +11,14 @@ See [docs/PLAN.md](docs/PLAN.md) for the product scope, architecture and roadmap
 
 ## What's new in 1.8
 
-- **Endless new templates:** after the library designs, Templates keeps going with generated
+- **Generated templates:** after the library designs, Templates keeps going with generated
   designs in 17 styles (film title cards, Swiss posters, editorial spreads, cut-out collages,
   product heroes, word stacks, polaroid diaries, headline bands, end screens and more), each with
-  its own layout, words and animation, in every aspect ratio and with your brand kit.
+  its own layout, words and animation, in every aspect ratio and with your brand kit: over 1,100
+  designs, none shown twice.
+- **1.8.1:** fixed a template search that could load forever, removed look-alike repeats from the
+  generated designs, added more Quote, Outro, Vlog, News and YouTube designs, and Claude can now
+  find and add generated templates.
 - **Fixed:** flicker in the timeline and the preview with Motion clips, which got worse while
   editing or extending clips.
 - **Fixed:** the preview flashed black while trimming or extending a clip.
