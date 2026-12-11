@@ -56,7 +56,8 @@ The whole document must be ≤ 8 MB, nest ≤ 40 levels and must not contain the
 
 Nine `#rrggbb` colours plus `dark` (`true` when the backgrounds are dark):
 `bg`, `bg2`, `surface`, `primary`, `secondary`, `accent`, `text`, `textMuted`, `onPrimary`.
-Pack palettes join the rotation every built-in template uses for its endless variations.
+Pack palettes join the ones templates are shown in: each design's first look, the shuffle button
+on its tile, and the generated designs.
 
 ### Font pairs
 
@@ -179,8 +180,9 @@ brand logo when templates are rendered with their brand kit.
 kit): any colour may be `$bg`, `$bg2`, `$surface`, `$primary`, `$secondary`, `$accent`, `$text`,
 `$textMuted` or `$onPrimary`, optionally with an alpha percentage (`$surface/88`), and a text
 `fontFamily` may be `$heading` or `$body` (the weight snaps to the nearest weight of that family).
-A template without tokens is shown once in the gallery; with tokens it gets endless variations
-like the built-in designs.
+A template is shown once in the gallery. With tokens it follows the palette and font pair it is
+shown in, like the built-in designs: the shuffle button on its tile tries another combination and
+“My brand” restyles it with the brand kit.
 
 ## Validation and installation
 

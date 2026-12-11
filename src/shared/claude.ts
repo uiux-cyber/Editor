@@ -283,7 +283,8 @@ export const SERVER_INSTRUCTIONS = [
   'Every change is one undo step in Kinora\'s History panel, labelled "Claude: …", so the user can review or revert it.',
   'Captions, silence/filler detection, vision features and exports run in the background: poll get_status until they finish before relying on the result.',
   'Use capture_frame to check how things look. Replacing or deleting files on disk always asks the user in Kinora first.',
-  'Kinora has a library of 100+ ready-made Motion clips (titles, lower thirds, callouts, social, charts, countdowns, transitions, particles, 3D, overlays…): search_library with kind "motion", add one with add_item (kind "motion"), then set its words and colours with update_motion (values).',
+  'Kinora has a library of ready-made Motion clips (titles, kinetic reels, lower thirds, social, charts and counters, particles, transitions, 3D): search_library with kind "motion", add one with add_item (kind "motion"), then set its words and colours with update_motion (values).',
+  'Templates are whole designs (search_library with kind "templates"): the library designs plus generated ones in many styles (ids starting with "gen-"), all added with add_item (kind "template").',
   'For custom animation beyond that (kinetic type, 3D, charts, physics, generative art), write a Motion clip: read motion_guide, then create_motion.',
 ].join(' ');
 

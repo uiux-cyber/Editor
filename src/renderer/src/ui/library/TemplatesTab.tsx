@@ -111,7 +111,7 @@ export function TemplatesTab(): ReactNode {
     <div className="lib">
       <header className="lib__head">
         <h3>{t('Templates')}</h3>
-        <span className="badge badge--accent" title={t('{count} designs, then endless new layouts as you scroll', { count })}>
+        <span className="badge badge--accent" title={t('{count} designs, then hundreds of generated layouts as you scroll', { count })}>
           <InfinityIcon size={12} style={{ marginRight: 4 }} /> {t('Endless')}
         </span>
       </header>

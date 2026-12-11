@@ -314,6 +314,24 @@ export const COPY: Bank = {
       'Plain Facts',
       ['History', 'Money', 'Future'],
     ),
+    c(
+      'Build Log',
+      'Build log',
+      'I Built a Desk From Scrap',
+      'Scrap',
+      'One weekend, forty euros, zero plans',
+      'Watch the build',
+      '€40',
+      'Total cost',
+      ['Plans in description', '@woodandwire'],
+      'Wood & Wire',
+      ['Find', 'Cut', 'Finish'],
+    ),
+    c('Ranking', 'Ranked', 'Every Font, Ranked', 'Ranked', 'Twenty typefaces, one very biased judge', 'See who wins', '20', 'Typefaces', ['Tier list inside', '@typeclub'], 'Type Club', [
+      'Serif',
+      'Sans',
+      'Script',
+    ]),
   ],
   quote: [
     c('Simplicity', 'Thought of the day', 'Simplicity is the ultimate sophistication', 'sophistication', 'Leonardo da Vinci', 'Share', '1', 'Idea', ['@dailyquote'], 'Leonardo da Vinci', [
@@ -328,8 +346,19 @@ export const COPY: Bank = {
       'Try',
       'Wonder',
     ]),
-    c('Less Design', 'On craft', 'Good design is as little design as possible', 'little', 'Dieter Rams', 'Save', '10', 'Principles', ['@lessbutbetter'], 'Dieter Rams', ['Useful', 'Honest', 'Lasting']),
+    c('Less Design', 'On craft', 'Good design is as little design as possible', 'little', 'Dieter Rams', 'Save', '10', 'Principles', ['@lessbutbetter'], 'Dieter Rams', [
+      'Useful',
+      'Honest',
+      'Lasting',
+    ]),
     c('No Hurry', 'Slow down', 'Nature does not hurry, yet everything is accomplished', 'hurry', 'Lao Tzu', 'Share', '1', 'Breath', ['@stillness'], 'Lao Tzu', ['Breathe', 'Notice', 'Rest']),
+    c('Begin Anywhere', 'A note to self', 'Start where you are, use what you have', 'Start', 'Arthur Ashe', 'Save', '1', 'Step', ['@smallsteps'], 'Arthur Ashe', ['Start', 'Use', 'Do']),
+    c('Make Things', 'Studio wall', 'The details are not the details, they make the design', 'design', 'Charles Eames', 'Share', '1', 'Detail', ['@studiowall'], 'Charles Eames', [
+      'Look',
+      'Care',
+      'Finish',
+    ]),
+    c('Stay Hungry', 'For the builders', 'Stay hungry, stay foolish', 'foolish', 'Whole Earth Catalog', 'Share', '1', 'Reminder', ['@buildersclub'], 'Whole Earth Catalog', ['Try', 'Fail', 'Try']),
   ],
   business: [
     c(
@@ -436,6 +465,37 @@ export const COPY: Bank = {
       'Comment',
       'Share',
     ]),
+    c(
+      'Thank You',
+      'From all of us',
+      'Thanks for Being Here',
+      'Here',
+      'Every view, comment and share keeps this going',
+      'Join the channel',
+      '52',
+      'Videos this year',
+      ['@slowstudio', 'slowstudio.tv'],
+      'Slow Studio',
+      ['Watch', 'Comment', 'Share'],
+    ),
+    c('Next Week', 'Coming up', 'Same Time Next Week', 'Next', 'A brand new build, live on Thursday', 'Set a reminder', '19:00', 'Thursday', ['@makerhour', 'Live on YouTube'], 'Maker Hour', [
+      'New build',
+      'Live Q&A',
+      'Giveaway',
+    ]),
+    c(
+      'Season Finale',
+      'That was season one',
+      'See You in Spring',
+      'Spring',
+      'We are taking a break to make something bigger',
+      'Stay subscribed',
+      '24',
+      'Episodes',
+      ['@fieldnotes', 'Back in March'],
+      'Field Notes',
+      ['Rest', 'Write', 'Return'],
+    ),
   ],
   vlog: [
     c('Day in the Life', 'A day in the life', 'An Ordinary Guy', 'Ordinary', 'Coffee, commute, a little chaos', 'Spend the day', '24', 'Hours', ['Tokyo', 'Vlog 031'], 'Ren Ito', [
@@ -462,6 +522,16 @@ export const COPY: Bank = {
       'Demo',
       'Build',
       'Reveal',
+    ]),
+    c('Market Morning', 'Morning routine', 'Five AM at the Fish Market', 'Five', 'Before the city wakes up', 'Come along', '5:00', 'AM', ['Busan', 'Vlog 044'], 'Hana Seo', [
+      'Boats',
+      'Auction',
+      'Breakfast',
+    ]),
+    c('Moving Day', 'Life update', 'New City, Same Mess', 'New', 'Forty boxes, two cats, one tiny lift', 'Watch the move', '40', 'Boxes', ['Lisbon', '@ourlittleflat'], 'Our Little Flat', [
+      'Pack',
+      'Carry',
+      'Unpack',
     ]),
   ],
   news: [
@@ -492,6 +562,21 @@ export const COPY: Bank = {
       'Work',
       'Housing',
       'Tax',
+    ]),
+    c('Tech Brief', 'Tech brief', 'The Chip Race Heats Up', 'Race', 'Three makers, one shortage, record spending', 'Full story', '$52B', 'Invested', ['Tech desk', '09:30 GMT'], 'Tech Desk', [
+      'Supply',
+      'Prices',
+      'Rivals',
+    ]),
+    c('Local', 'Local', 'The Bridge Reopens Friday', 'Friday', 'Two years of repairs come to an end', 'Plan your route', '2', 'Years closed', ['City news', 'Traffic desk'], 'City News', [
+      'Cars',
+      'Bikes',
+      'Buses',
+    ]),
+    c('Climate', 'Climate', 'A Record Year for Solar', 'Solar', 'New panels outpaced every forecast', 'See the data', '+38%', 'Capacity', ['Energy report', 'energy.today'], 'Energy Today', [
+      'Homes',
+      'Farms',
+      'Grid',
     ]),
   ],
 };

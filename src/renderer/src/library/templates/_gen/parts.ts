@@ -38,11 +38,14 @@ export interface Ctx {
   /** Any portrait frame (4:5, 9:16). */
   portrait: boolean;
   square: boolean;
+  /** Which of the archetype's main layouts to build (see `major`). */
+  variant: number;
   out: Clip[];
 }
 
-export function context(env: TemplateEnv): Ctx {
+export function context(env: TemplateEnv, variant = 0): Ctx {
   return {
+    variant,
     env,
     c: env.palette,
     rng: env.rng,
@@ -71,6 +74,14 @@ export function add(x: Ctx, ...clips: Clip[]): void {
 
 export const pick = <T>(x: Ctx, list: readonly T[]): T => list[Math.floor(x.rng() * list.length) % list.length];
 export const chance = (x: Ctx, p: number): boolean => x.rng() < p;
+/**
+ * The archetype's main structural choice. It comes from the design itself, not the seed: the same
+ * content in the next round gets the next option, so two designs never differ in colour alone.
+ */
+export const major = <T>(x: Ctx, list: readonly T[]): T => {
+  x.rng();
+  return list[x.variant % list.length];
+};
 export const between = (x: Ctx, a: number, b: number): number => a + (b - a) * x.rng();
 /** -1 or 1. */
 export const sign = (x: Ctx): number => (x.rng() < 0.5 ? -1 : 1);

@@ -70,7 +70,7 @@ Claude Desktop, click **+** in the message box, choose **Kinora** and pick one; 
 | `search_library` | Templates, Motion clips, text styles, stickers, sounds, backgrounds, transitions, effects, filters |
 | `new_project` / `open_project` / `save_project` | Projects |
 | `import_media` | Import files, optionally placing them one after another |
-| `add_item` | Add media, a template, a ready-made Motion clip (any version), text, a sticker, a sound or a background |
+| `add_item` | Add media, a template (library or generated), a ready-made Motion clip (any version), text, a sticker, a sound or a background |
 | `apply_to_clip` | Effect, filter or transition |
 | `update_clip` | Timing, text, size, colour, volume, opacity, speed, position, scale, rotation |
 | `delete_clips` / `split_clip` / `select_clips` / `set_playhead` | Editing basics |

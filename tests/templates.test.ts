@@ -537,6 +537,59 @@ describe('generated designs', () => {
     expect(hasMorePages({ aspect: '16:9', category: 'mine' }, 1)).toBe(false);
   });
 
+  it('never show the same design twice, and end when there is nothing new', () => {
+    for (const category of ['quote', 'business', 'all'] as const) {
+      const q = { aspect: '16:9' as const, category };
+      const seen: string[] = [];
+      let pages = 1;
+      while (hasMorePages(q, pages) && pages < 200) {
+        for (const v of variationPage(q, pages)) {
+          const def = getTemplate(v.templateId)!;
+          // The name carries the style, the content set and the layout round.
+          seen.push(`${def.category}/${def.name}`);
+        }
+        pages++;
+      }
+      expect(pages, category).toBeLessThan(200);
+      expect(seen.length, category).toBeGreaterThan(20);
+      expect(new Set(seen).size, category).toBe(seen.length);
+      expect(variationPage(q, pages)).toEqual([]);
+    }
+  });
+
+  it('search the generated designs too, without loading forever', () => {
+    // Only library designs match: the feed stops after them.
+    const countdown = { aspect: '16:9' as const, category: 'all' as const, search: 'countdown' };
+    expect(variationPage(countdown, 0).length).toBeGreaterThan(0);
+    expect(hasMorePages(countdown, 1)).toBe(false);
+    // Only generated designs match.
+    const diary = { aspect: '16:9' as const, category: 'all' as const, search: 'polaroid' };
+    const found = variationPage(diary, 1);
+    expect(found.length).toBeGreaterThan(5);
+    expect(found.every((v) => v.templateId.startsWith('gen-polaroid-'))).toBe(true);
+    let pages = 1;
+    while (hasMorePages(diary, pages) && pages < 50) pages++;
+    expect(pages).toBeLessThan(50);
+    // Nothing matches at all.
+    const none = { aspect: '16:9' as const, category: 'all' as const, search: 'zzzz' };
+    expect(variationPage(none, 0)).toEqual([]);
+    expect(hasMorePages(none, 1)).toBe(false);
+  });
+
+  it('give the same content another main layout in later rounds', () => {
+    const first = getTemplate('gen-swiss-event-0')!;
+    const second = getTemplate(`gen-swiss-event-${(6).toString(36)}`)!;
+    expect(second.name).toBe(`${first.name} II`);
+    const big = (id: string): number => {
+      const def = getTemplate(id)!;
+      const clips = buildTemplate(variationFor(def, 1), 1920, 1080)!.clips.filter((c): c is TextClip => c.type === 'text');
+      // The giant word is the most scaled text layer; its place is the poster's main layout.
+      const giant = clips.reduce((a, b) => (Math.abs(b.transform.scaleX) > Math.abs(a.transform.scaleX) ? b : a));
+      return Math.round(giant.transform.y / 100) * 1000 + Math.round(giant.transform.x / 100);
+    };
+    expect(big('gen-swiss-event-0')).not.toBe(big(`gen-swiss-event-${(6).toString(36)}`));
+  });
+
   it('use the fonts and palettes that suit each design', () => {
     for (const v of variationPage({ aspect: '16:9', category: 'all' }, 3)) {
       const def = getTemplate(v.templateId)!;

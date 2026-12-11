@@ -29,6 +29,7 @@ import {
   label,
   logo,
   luminance,
+  major,
   mix,
   mono,
   paperInk,
@@ -70,7 +71,7 @@ export const outline: Archetype = {
     const bg = chance(x, 0.6) ? '#0b0b0d' : mix(x.c.bg, '#000000', 0.55);
     const sig = signalOn(x, bg, 3);
     add(x, solid(x, bg));
-    const style = pick(x, ['echo', 'stack', 'tilt'] as const);
+    const style = major(x, ['echo', 'stack', 'tilt'] as const);
     const outro = anim(undefined, 0, 'fade-out', 0.35);
     if (style === 'echo') {
       const word = k.accent.toUpperCase();
@@ -154,6 +155,7 @@ export const outline: Archetype = {
 export const retro: Archetype = {
   id: 'retro',
   name: 'Retro Pop',
+  variants: 2,
   categories: ['event', 'promo', 'social', 'intro'],
   tags: ['retro', '70s', 'groovy', 'fun', 'sunburst', 'pop', 'vintage', 'colourful'],
   fonts: ['groove-shrikhand', 'retro-righteous', 'diner-lobster', 'comic-pop', 'sunny-script', 'friendly-round'],
@@ -161,11 +163,16 @@ export const retro: Archetype = {
   duration: 6,
   poster: 0.62,
   build(x, k) {
-    const c = x.c;
     const sig = signals(x);
     const cream = '#fbf3e2';
     const ink = '#1d1a24';
-    const pattern = pick(x, ['sunburst', 'rings', 'checker', 'halftone'] as const);
+    // The ground and the arched photo window change together.
+    const [pattern, arch] = major(x, [
+      ['sunburst', false],
+      ['rings', true],
+      ['checker', false],
+      ['halftone', true],
+    ] as const);
     const bgCol = sig[0];
     add(x, solid(x, bgCol));
     if (pattern === 'sunburst')
@@ -192,7 +199,6 @@ export const retro: Archetype = {
     else if (pattern === 'checker') add(x, generator(x, 'checkerboard', { colorA: bgCol, colorB: mix(bgCol, '#000000', 0.12), size: 90 }, { name: 'Checker' }));
     else add(x, generator(x, 'halftone', { colorA: mix(bgCol, sig[1], 0.5), colorB: bgCol, size: 30 }, { name: 'Halftone' }));
     // Optional arched window with a photo.
-    const arch = chance(x, 0.5);
     const titleY = arch ? (x.portrait ? x.hh * 0.28 : x.hh * 0.32) : x.portrait ? -x.hh * 0.05 : -20;
     if (arch) {
       const aw = Math.round(Math.min(x.cw * (x.portrait ? 0.7 : 0.32), x.ch * 0.5));
@@ -245,7 +251,6 @@ export const retro: Archetype = {
     const info = pill(x, k.meta[0] ?? k.cta, { size: 30, fill: ink, color: cream, at: 1.5, anim: anim('pop-in', 0.4) });
     place([info.box, info.label], 0, Math.min(x.hh - x.s.my - info.h / 2, title.transform.y + th(title) / 2 + 70));
     add(x, info.box, info.label);
-    void c;
   },
 };
 
@@ -256,6 +261,7 @@ export const retro: Archetype = {
 export const polaroid: Archetype = {
   id: 'polaroid',
   name: 'Photo Diary',
+  variants: 1,
   categories: ['vlog', 'social', 'event'],
   tags: ['polaroid', 'scrapbook', 'handwritten', 'photos', 'memories', 'diary', 'travel'],
   fonts: ['notebook-caveat', 'marker-zine', 'signature-script', 'serif-journal', 'friendly-round'],
@@ -339,7 +345,8 @@ export const polaroid: Archetype = {
 export const band: Archetype = {
   id: 'band',
   name: 'Headline Band',
-  categories: ['news', 'youtube', 'social', 'title', 'promo'],
+  variants: 2,
+  categories: ['news', 'youtube', 'social', 'title', 'promo', 'outro'],
   tags: ['headline', 'band', 'photo', 'news', 'bold', 'banner', 'breaking'],
   fonts: ['headline-condensed', 'impact-black', 'bulletin-oswald', 'cinema-bebas', 'modern-bold', 'grotesk-studio'],
   duration: 6,
@@ -349,7 +356,7 @@ export const band: Archetype = {
     const sig = signals(x)[0];
     add(x, ...backdropPhoto(x, { dim: 0.12 }));
     const tilt = pick(x, [0, 0, -3.5, 3.5]);
-    const where = pick(x, ['low', 'mid', 'high'] as const);
+    const where = major(x, ['low', 'mid', 'high'] as const);
     const fg = inkOn(x, sig, 4);
     const title = H(x, k.title, {
       size: x.wide ? 104 : 96,
@@ -401,6 +408,7 @@ export const band: Archetype = {
 export const endcard: Archetype = {
   id: 'endcard',
   name: 'End Screen',
+  variants: 1,
   categories: ['outro', 'youtube'],
   tags: ['end screen', 'outro', 'subscribe', 'videos', 'channel', 'watch next'],
   duration: 10,

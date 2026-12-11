@@ -19,6 +19,7 @@ import { defaultRangeMode, resolveRange, type RangeMode } from '@/engine/export/
 import { defaultCustom, outputName, planTarget, type CustomSettings, type ExportOptions, type PlannedTarget } from '@/engine/export/targets';
 import { EFFECTS, FILTERS, GENERATORS, SOUNDS, STICKERS, TEMPLATES, TEXT_PRESETS, TRANSITIONS, getEffect, getFilter, getGenerator, getSound, getSticker, getTemplate, getTextPreset, getTransition } from '@/library';
 import { variationFor } from '@/library/templateEngine';
+import { generatedCatalogue } from '@/library/templates/_gen';
 import { MOTION_PRESETS, getMotionPreset } from '@/library/motionPresets';
 import { variationOf } from '@/library/motionVariations';
 import { api } from '@/platform/api';
@@ -242,7 +243,8 @@ function libraryItems(kind: (typeof LIBRARY_KINDS)[number]): LibItem[] {
   });
   switch (kind) {
     case 'templates':
-      return TEMPLATES.map((d) => item(d, d.tags, { duration: d.duration, ...(d.aspects ? { aspects: d.aspects } : {}), ...(d.music ? { music: true } : {}) }));
+      // The library designs, then the generated ones (every style with every content set).
+      return [...TEMPLATES, ...generatedCatalogue()].map((d) => item(d, d.tags, { duration: d.duration, ...(d.aspects ? { aspects: d.aspects } : {}), ...(d.music ? { music: true } : {}) }));
     case 'motion':
       return MOTION_PRESETS.map((d) =>
         item(d, [...(d.tags ?? []), d.about], {

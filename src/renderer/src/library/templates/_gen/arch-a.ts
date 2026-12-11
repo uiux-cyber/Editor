@@ -27,6 +27,7 @@ import {
   inkOn,
   label,
   luminance,
+  major,
   mix,
   mono,
   paperInk,
@@ -64,7 +65,7 @@ const WHITE = '#ffffff';
 export const cinema: Archetype = {
   id: 'cinema',
   name: 'Film Title',
-  categories: ['intro', 'title', 'vlog', 'event', 'youtube'],
+  categories: ['intro', 'title', 'vlog', 'event', 'youtube', 'outro'],
   tags: ['cinematic', 'film', 'movie', 'photo', 'title card', 'poster'],
   fonts: ['cinema-bebas', 'headline-condensed', 'maison-luxe', 'serif-journal', 'fashion-fatface', 'editorial', 'bulletin-oswald', 'air-raleway', 'whisper-montserrat', 'playfair-modern'],
   duration: 6,
@@ -82,7 +83,7 @@ export const cinema: Archetype = {
     const align = where === 'bottom-left' ? 'left' : 'center';
     const maxW = where === 'bottom-left' ? x.s.w * 0.62 : x.s.w * 0.92;
     const accent = signalOn(x, '#101014', 3.2);
-    const look = pick(x, ['tracked', 'script', 'stacked', 'serif'] as const);
+    const look = major(x, ['tracked', 'script', 'stacked', 'serif'] as const);
     const kicker = label(x, k.kicker, { size: 26, color: WHITE, at: 0.4, align, track: 0.42, anim: anim(v.label, 0.9) });
     const out = anim(undefined, 0, 'fade-out', 0.5);
     let title: Txt;
@@ -197,7 +198,7 @@ export const swiss: Archetype = {
     const hot = inverse ? (luminance(sig) > 0.4 ? ink : paper) : signalOn(x, paper, 2.6);
     add(x, solid(x, bg));
     if (chance(x, 0.5)) add(x, generator(x, 'grid-lines', { colorBg: bg, colorA: mix(bg, fg, 0.12), size: 90, major: 4, lineWidth: 1, fade: 0 }, { name: 'Grid' }));
-    const placement = pick(x, x.portrait ? (['bottom', 'top', 'vertical'] as const) : (['bottom', 'top', 'letter'] as const));
+    const placement = major(x, x.portrait ? (['bottom', 'top', 'vertical'] as const) : (['bottom', 'top', 'letter'] as const));
     const word = placement === 'letter' ? k.accent.charAt(0).toUpperCase() : k.accent.toUpperCase();
     const giantColor = chance(x, 0.5) ? hot : fg;
     const other = giantColor === hot ? fg : hot;
@@ -349,7 +350,7 @@ export const editorial: Archetype = {
     const mRule = rule(x, { w: x.s.w, h: 2, y: mastY + 34, color: ink, at: 0.3, anim: anim('wipe-right-in', 0.8) });
     add(x, mName, mDate, mRule);
     // Photo.
-    const frame = pick(x, ['rect', 'capsule', 'circle', 'rect'] as const);
+    const frame = major(x, ['rect', 'capsule', 'circle'] as const);
     const side = x.wide ? pick(x, ['left', 'right'] as const) : 'top';
     const pw = x.wide ? Math.round(x.cw * 0.34) : Math.round(x.s.w * (frame === 'circle' ? 0.62 : x.tall ? 0.86 : 0.6));
     const ph = frame === 'circle' ? pw : x.wide ? Math.round(x.ch * 0.66) : Math.round(Math.min(x.ch * (x.tall ? 0.42 : 0.4), pw * 1.25));
@@ -432,6 +433,7 @@ export const editorial: Archetype = {
 export const collage: Archetype = {
   id: 'collage',
   name: 'Cut-out Collage',
+  variants: 1,
   categories: ['promo', 'social', 'youtube', 'event'],
   tags: ['collage', 'cutout', 'person', 'sale', 'tape', 'bold', 'paper'],
   fonts: ['impact-black', 'headline-condensed', 'modern-bold', 'poster', 'cinema-bebas', 'comic-pop', 'geometric-pop'],
@@ -558,7 +560,7 @@ export const product: Archetype = {
     const fg = inkOn(x, bg);
     add(x, solid(x, bg));
     add(x, generator(x, 'radial-glow', { colorA: mix(bg, '#ffffff', 0.25), colorB: bg, centerX: 0.5, centerY: 0.45, radius: 0.8, speed: 0.3 }, { name: 'Light' }));
-    const stage = pick(x, ['circle', 'arch', 'ring', 'blob'] as const);
+    const stage = major(x, ['circle', 'arch', 'ring', 'blob'] as const);
     const S = Math.round(Math.min(x.cw, x.ch) * (x.portrait ? 0.78 : 0.7));
     const cy = x.portrait ? -x.hh * 0.06 : 20;
     const stageCol = contrastPick(sig, bg) ? sig : mix(sig, fg, 0.3);
@@ -648,7 +650,7 @@ function contrastPick(a: string, b: string): boolean {
 export const stack: Archetype = {
   id: 'stack',
   name: 'Word Stack',
-  categories: ['promo', 'social', 'intro', 'title', 'youtube', 'event'],
+  categories: ['promo', 'social', 'intro', 'title', 'youtube', 'event', 'outro'],
   tags: ['kinetic', 'typography', 'bold', 'words', 'type', 'loud'],
   fonts: ['headline-condensed', 'impact-black', 'cinema-bebas', 'poster', 'modern-bold', 'bulletin-oswald', 'grotesk-studio'],
   duration: 5,
@@ -657,7 +659,7 @@ export const stack: Archetype = {
     const v = voice(x, ['punchy', 'kinetic', 'crisp']);
     const sig = signals(x)[0];
     const mode = pick(x, ['signal', 'dark', 'paper'] as const);
-    const { paper, ink } = paperInk(x);
+    const { paper } = paperInk(x);
     const bg = mode === 'signal' ? sig : mode === 'dark' ? '#0d0d0f' : paper;
     const fg = inkOn(x, bg, 4);
     const hot = mode === 'signal' ? (luminance(sig) > 0.45 ? '#111111' : '#ffffff') : signalOn(x, bg, 3);
@@ -676,7 +678,7 @@ export const stack: Archetype = {
       0,
       lines.findIndex((l) => l.includes(k.accent.toUpperCase())),
     );
-    const hiStyle = pick(x, ['box', 'outline', 'color', 'serif'] as const);
+    const hiStyle = major(x, ['box', 'outline', 'color', 'serif'] as const);
     const ts: Txt[] = lines.map((l, i) => {
       const isAccent = i === accentIdx;
       const serif = isAccent && hiStyle === 'serif';
@@ -719,6 +721,5 @@ export const stack: Archetype = {
     atBottom(atLeft(foot, -x.s.hw), x.hh - x.s.my * 0.7);
     add(x, top, handle, foot);
     if (chance(x, 0.5)) add(x, filmLook(x, { grain: 0.12, vignette: 0 }));
-    void ink;
   },
 };

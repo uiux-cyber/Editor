@@ -15,7 +15,7 @@ This document covers the product scope, the architecture, how quality is enforce
 | Goal | How Kinora meets it |
 |---|---|
 | Fast to start | Home screen with one-click formats (16:9, 9:16, 1:1, 4:5, 21:9) and a template gallery. |
-| Endless ready-to-use content | Templates are parametric designs rebuilt for any aspect ratio. After the library designs, the gallery continues with generated layouts: 17 composition styles (film title cards, Swiss posters, editorial spreads, cut-out collages, product heroes, word stacks, polaroid diaries…) whose structure, content and motion change with every design — never the same design recoloured. |
+| Endless ready-to-use content | Templates are parametric designs rebuilt for any aspect ratio. After the library designs, the gallery continues with generated designs: 17 composition styles (film title cards, Swiss posters, editorial spreads, cut-out collages, product heroes, word stacks, polaroid diaries…), each with every content set of its categories in each of its main layouts — over a thousand designs, never the same one recoloured. |
 | Pro editing where it matters | Multi-track timeline, snapping, ripple delete, split / trim / slip-free trimming, keyframes with easing, blend modes, masks, chroma key, adjustment layers, speed, audio fades. |
 | What you see is what you export | Preview and export run the same WebGL2 compositor and the same scene evaluation. |
 | Safe with your work | Autosave every 15 s with crash recovery, unsaved-changes prompts, relinking of moved media, atomic file writes. |
@@ -86,7 +86,7 @@ folder registers it automatically.
 | Text styles | 139 | 11 categories, half of them animated |
 | Stickers | 1,514 | 1,396 emoji + 118 original vector stickers (92 animated, recolourable) |
 | Sounds | 94 | Synthesised SFX and seamless music beds — royalty free by construction |
-| Templates | 78 designs + endless generated layouts | 15 categories, every design in 16:9 / 9:16 / 1:1 / 4:5; then generated designs from 17 composition styles (`library/templates/_gen`) across 11 categories, each a different layout, content and motion |
+| Templates | 78 designs + 1,000+ generated designs | 15 categories, every design in 16:9 / 9:16 / 1:1 / 4:5; then generated designs from 17 composition styles (`library/templates/_gen`) across 11 categories, each a different layout, content and motion |
 
 ---
 
@@ -175,8 +175,12 @@ folder registers it automatically.
     grounds, details, picture areas) and 8 reel templates; Motion layers in templates
     (`env.motion`, in-memory `motion` asset sources saved as .kmotion on apply); the endless
     Motion library (palette × fonts × looks × words × seed); real serif italics.
-11. **Still to do before wide distribution**: code signing, opt-in crash reports, GPU / low-RAM beta.
-12. **Content cadence**: monthly template and sticker drops through the same pack format.
+11. **1.8** — generated templates (`library/templates/_gen`): composition styles × content sets ×
+    main layouts, enumerated as a feed that never shows a design twice and ends when it runs out;
+    flicker fixes (per-consumer Motion frame scheduling, the preview holds its last picture while a
+    video seeks).
+12. **Still to do before wide distribution**: code signing, opt-in crash reports, GPU / low-RAM beta.
+13. **Content cadence**: monthly template and sticker drops through the same pack format.
 
 ---
 

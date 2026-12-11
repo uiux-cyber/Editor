@@ -24,10 +24,9 @@ import {
   generator,
   giant,
   glow,
-  hand,
   inkOn,
   label,
-  luminance,
+  major,
   mix,
   mono,
   paperInk,
@@ -73,6 +72,7 @@ function counterFor(s: string): CounterSettings | null {
 export const glowMinimal: Archetype = {
   id: 'glow',
   name: 'Glow Minimal',
+  variants: 1,
   categories: ['intro', 'title', 'quote', 'outro', 'social'],
   tags: ['minimal', 'dark', 'glow', 'cinematic', 'elegant', 'light', 'words'],
   fonts: ['air-raleway', 'whisper-montserrat', 'serif-journal', 'editorial', 'playfair-modern', 'grotesk-studio', 'maison-luxe'],
@@ -158,7 +158,7 @@ export const technical: Archetype = {
       return t;
     });
     add(x, ...cl);
-    const piece = pick(x, ['counter', 'photo', 'photo', 'word'] as const);
+    const piece = major(x, ['counter', 'photo', 'word'] as const);
     const side = x.wide ? pick(x, [-1, 1] as const) : 0;
     // Copy + bars.
     const align = x.wide ? 'left' : 'left';
@@ -254,6 +254,7 @@ export const technical: Archetype = {
 export const splitScreen: Archetype = {
   id: 'split',
   name: 'Split Screen',
+  variants: 2,
   categories: ['social', 'promo', 'vlog', 'youtube'],
   tags: ['split', 'before after', 'comparison', 'photos', 'panels', 'triptych'],
   duration: 6,
@@ -261,7 +262,7 @@ export const splitScreen: Archetype = {
   build(x, k) {
     const v = voice(x, ['crisp', 'kinetic', 'editorial', 'bouncy']);
     const c = x.c;
-    const n = chance(x, 0.5) ? 2 : 3;
+    const n = major(x, [2, 3] as const);
     const framed = chance(x, 0.5);
     const bg = framed ? (c.dark ? c.bg : mix(c.bg, '#ffffff', 0.4)) : '#000000';
     const fg = inkOn(x, bg);
@@ -380,7 +381,7 @@ export const cards: Archetype = {
     word.transform.y = Math.round(x.portrait ? -x.hh * 0.42 : 0);
     add(x, word);
     // Cards.
-    const arrangement = pick(x, ['fan', 'row', 'cascade'] as const);
+    const arrangement = major(x, ['fan', 'row', 'cascade'] as const);
     // Three cards always fit across the safe area.
     const across = arrangement === 'row' ? 3.3 : arrangement === 'fan' ? 2.95 : 2.2;
     const cw = Math.round(Math.min(x.cw * (x.portrait ? 0.34 : 0.2), x.ch * 0.36, (x.s.w * 1.04) / across));
@@ -447,6 +448,7 @@ export const cards: Archetype = {
 export const orbit: Archetype = {
   id: 'orbit',
   name: 'Orbit',
+  variants: 1,
   categories: ['social', 'business', 'intro', 'event'],
   tags: ['circles', 'people', 'community', 'orbit', 'network', 'team'],
   palettes: lightPalette,
@@ -534,6 +536,7 @@ export const orbit: Archetype = {
 export const quote: Archetype = {
   id: 'quote',
   name: 'Quote',
+  variants: 2,
   categories: ['quote', 'social'],
   tags: ['quote', 'words', 'serif', 'minimal', 'inspiration', 'typography'],
   fonts: ['serif-journal', 'editorial', 'fashion-fatface', 'playfair-modern', 'maison-luxe', 'grotesk-studio', 'air-raleway', 'notebook-caveat'],
@@ -541,7 +544,13 @@ export const quote: Archetype = {
   poster: 0.7,
   build(x, k, cat) {
     const v = voice(x, ['calm', 'editorial', 'typed']);
-    const mode = pick(x, ['paper', 'dark', 'photo', 'signal'] as const);
+    // Ground and alignment change together, so two layouts of one quote never differ in colour alone.
+    const [mode, align] = major(x, [
+      ['paper', 'left'],
+      ['photo', 'center'],
+      ['dark', 'left'],
+      ['signal', 'center'],
+    ] as const);
     const { paper, ink } = paperInk(x);
     const sig = signals(x)[0];
     let bg = paper;
@@ -556,7 +565,6 @@ export const quote: Archetype = {
     const hot = mode === 'signal' ? fg : signalOn(x, bg, 2.6);
     const words = cat === 'quote' ? k.title : k.sub;
     const author = cat === 'quote' ? k.sub : k.name;
-    const align = pick(x, ['left', 'center'] as const);
     const W = x.s.w * (x.wide ? 0.72 : 0.94);
     const mark = text(x, 'heading', '“', { family: pick(x, ['Playfair Display', 'DM Serif Display', 'Abril Fatface']), size: 420, color: hot, at: 0.2, lh: 1, anim: anim('pop-soft-in', 0.6) });
     const q = H(x, words, {
@@ -572,7 +580,6 @@ export const quote: Archetype = {
     });
     const line = rule(x, { w: 90, h: 4, color: hot, at: 1.8, anim: anim('wipe-right-in', 0.6) });
     const who = label(x, author, { size: 26, color: fg, at: 2, align, anim: anim(v.label, 0.6) });
-    const topY = -q.metrics.height / 2;
     stackText([q, who], { cy: x.portrait ? 40 : 30, gaps: [70] });
     line.transform.y = Math.round(who.transform.y - th(who) / 2 - 30);
     if (align === 'left') {
@@ -583,7 +590,6 @@ export const quote: Archetype = {
       atLeft(mark, L - 10);
     } else mark.transform.x = 0;
     mark.transform.y = Math.round(q.transform.y - th(q) / 2 - 40);
-    void topY;
     add(x, mark, q, line, who);
     const kick = label(x, k.kicker, { size: 22, color: alpha(fg, 0.7), at: 0.3, anim: anim('fade-in', 0.6) });
     atTop(kick, -x.hh + x.s.my * 0.8);
@@ -602,7 +608,5 @@ export const quote: Archetype = {
       }
       add(x, p);
     }
-    void hand;
-    void luminance;
   },
 };

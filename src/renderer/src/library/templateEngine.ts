@@ -314,12 +314,13 @@ function generatedFor(q: VariationQuery): TemplateCategory[] {
 }
 
 /** False once the endless feed has nothing new to show for this query. */
-export const hasMorePages = (q: VariationQuery, pages: number): boolean => pages < 1 || generatedFor(q).length > 0;
+export const hasMorePages = (q: VariationQuery, pages: number): boolean => pages < 1 || variationPage(q, pages).length > 0;
 
 /**
- * One page of the endless gallery. Page 0 shows every library design once; later pages are new,
- * generated layouts (different compositions, content and motion — never the same design in
- * another colour), so the feed keeps going without repeating itself.
+ * One page of the gallery. Page 0 shows every library design once; later pages are generated
+ * designs (different compositions, content and motion — never the same design in another
+ * colour). The feed ends when every generated design that fits the query has been shown: pages
+ * past the end are empty.
  */
 export function variationPage(q: VariationQuery, page: number): TemplateVariation[] {
   if (page === 0) {

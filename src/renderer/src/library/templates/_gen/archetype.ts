@@ -20,6 +20,11 @@ export interface Archetype {
   duration?: number;
   /** 0..1: the hero frame. */
   poster?: number;
+  /**
+   * How many clearly different main layouts the archetype has (its `major` choice): the feed
+   * shows each content set once per layout. Default 3.
+   */
+  variants?: number;
   build: (x: Ctx, k: Copy, category: TemplateCategory) => void;
 }
 
