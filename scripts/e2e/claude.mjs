@@ -176,6 +176,17 @@ export default async function claude({ win, run, shot, sleep, outDir }) {
   r = await b.call('add_item', { kind: 'sticker', id: sticker.id, time: 1, duration: 2 });
   expect(!r.isError, 'add_item adds the sticker');
 
+  // Generated templates (ids starting with "gen-") are found by search and added like any template.
+  r = await b.call('search_library', { kind: 'templates', query: 'polaroid', limit: 5 });
+  const generated = json(r).results.find((t) => t.id.startsWith('gen-'));
+  expect(!!generated, `search_library finds a generated template (${generated?.id}: ${generated?.name})`);
+  const pastBefore = await run(() => window.__kinora.useProjectStore.getState().past.length);
+  r = await b.call('add_item', { kind: 'template', id: generated.id, time: 4 });
+  const tpl = r.isError ? null : json(r);
+  const pastAfter = await run(() => window.__kinora.useProjectStore.getState().past.length);
+  expect(!r.isError && (tpl.added?.length ?? 0) > 3 && pastAfter === pastBefore + 1, `add_item adds the generated template as one undo step (${r.isError ? textOf(r) : `${tpl.added.length} layers`})`);
+  await b.call('undo');
+
   r = await b.call('update_clip', { clip_id: textClip.id, font_size: 120, color: '#ff3366', y: -500 });
   const updated = json(r).clip;
   expect(updated.font_size === 120 && updated.color === '#ff3366' && updated.position?.y === -500, 'update_clip restyles and moves the text');
