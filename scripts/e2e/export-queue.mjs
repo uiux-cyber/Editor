@@ -398,7 +398,8 @@ export default async function exportQueue(ctx) {
   expect(ts.star[3] > 240, `…and opaque on the overlay (alpha ${ts.star[3]})`);
   expect(ts.capAlpha === 0, 'captions are not burned in when "Burn into the video" is off');
   const webmBytes = readFileSync(webm).toString('latin1');
-  expect(webmBytes.includes('S_TEXT/WEBVTT') && webmBytes.includes('This part is transparent'), 'the WebM embeds a WebVTT subtitle track with the cues');
+  // WebM names the codec D_WEBVTT/SUBTITLES (Matroska files: S_TEXT/WEBVTT).
+  expect(/D_WEBVTT\/SUBTITLES|S_TEXT\/WEBVTT/.test(webmBytes) && webmBytes.includes('This part is transparent'), 'the WebM embeds a WebVTT subtitle track with the cues');
   const expectRange = [
     { start: 0.2, end: 1.4, text: 'This part is transparent' },
     { start: 1.6, end: 2, text: 'Thanks for watching' },
