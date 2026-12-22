@@ -20,8 +20,8 @@ interface Chrome {
 }
 
 const FALLBACK: Record<'dark' | 'light', Chrome> = {
-  dark: { color: '#07080b', symbolColor: '#c9ced9' },
-  light: { color: '#eceef3', symbolColor: '#2c3240' },
+  dark: { color: '#0b0b0c', symbolColor: '#c9c9cd' },
+  light: { color: '#cfcfd3', symbolColor: '#313136' },
 };
 
 const isColor = (v: unknown): v is string => typeof v === 'string' && /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\))$/i.test(v.trim());

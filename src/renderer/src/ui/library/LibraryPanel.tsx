@@ -29,12 +29,13 @@ const TABS: { id: LibraryTab; label: string; icon: ReactNode }[] = [
 
 export function LibraryRail(): ReactNode {
   const tab = useUI((s) => s.libraryTab);
+  const open = useUI((s) => s.libraryOpen);
   const setTab = useUI((s) => s.setLibraryTab);
   const t = useT();
   return (
     <nav className="rail" aria-label={t('Library')}>
       {TABS.map((item) => (
-        <button key={item.id} type="button" className={`rail__btn ${tab === item.id ? 'is-active' : ''}`} onClick={() => setTab(item.id)} data-tab={item.id}>
+        <button key={item.id} type="button" className={`rail__btn ${open && tab === item.id ? 'is-active' : ''}`} onClick={() => setTab(item.id)} data-tab={item.id}>
           {item.icon}
           <span>{tMaybe(item.label)}</span>
         </button>

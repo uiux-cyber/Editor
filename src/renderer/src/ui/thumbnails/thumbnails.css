@@ -72,7 +72,7 @@
 }
 .thumb-bar__info {
   margin-left: auto;
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: 11px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -341,7 +341,6 @@
 
 /* Title bar: the Thumbnail button while a thumbnail is open. */
 .titlebar .btn[data-action='thumbnail'].is-active {
-  border-color: #ff5a3c;
-  background: color-mix(in srgb, #ff5a3c 22%, var(--bg-2));
+  background: var(--bg-4);
   color: var(--text-0);
 }

@@ -3,7 +3,7 @@
  * the "My templates" state, the music badge, the save-selection banner and the user-template menu.
  */
 
-import { Copy, LayoutTemplate, MoreHorizontal, Music, Package, Palette, PenLine, SwatchBook, Trash2 } from 'lucide-react';
+import { Copy, Layers, LayoutTemplate, MoreHorizontal, Music, Package, Palette, PenLine, SwatchBook, Trash2 } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { getSound } from '@/library';
 import type { TemplateCategory, TemplateDef } from '@/library/types';
@@ -13,7 +13,7 @@ import { openContextMenu, openMenuBelow, type MenuItem } from '../common/overlay
 import { t, useT } from '../i18n';
 import { applyBrandToSelection } from './apply';
 import { useLibraryVersion } from './hooks';
-import { bootTemplates, duplicateUserTemplate, setIncludeMusic, setUseBrand, useTemplates } from './store';
+import { bootTemplates, duplicateUserTemplate, setIncludeMusic, setOneClip, setUseBrand, useTemplates } from './store';
 import { openTemplatesWindow } from './windows';
 import './templates.css';
 
@@ -122,11 +122,22 @@ export function templatesMenuItems(): MenuItem[] {
 /** Toggles + brand kit button + menu row at the top of the Templates tab. */
 export function GalleryToolbar(): ReactNode {
   const tr = useT();
+  const oneClip = useTemplates((s) => s.oneClip);
   return (
     <div className="tpl-bar">
       <BrandToggle compact />
       <MusicToggle />
       <span style={{ flex: 1 }} />
+      <button
+        type="button"
+        className={`icon-btn ${oneClip ? 'is-active' : ''}`}
+        aria-pressed={oneClip}
+        title={tr('Add templates as one clip: a tidy timeline, with the texts and photos to fill in listed in the inspector')}
+        onClick={() => setOneClip(!oneClip)}
+        data-testid="one-clip"
+      >
+        <Layers size={15} />
+      </button>
       <button type="button" className="icon-btn" title={tr('Brand kit')} onClick={() => openTemplatesWindow({ kind: 'brand' })} data-testid="open-brand-kit">
         <Palette size={15} />
       </button>

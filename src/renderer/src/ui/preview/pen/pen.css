@@ -17,7 +17,7 @@
   pointer-events: none;
 }
 .pen-path {
-  fill: rgba(124, 92, 255, 0.1);
+  fill: color-mix(in srgb, var(--accent) 10%, transparent);
   stroke: var(--accent-hi);
   stroke-width: 1.5;
   stroke-linejoin: round;

@@ -10,7 +10,7 @@ import { engine, usePlayback } from '@/engine/engine';
 import { api } from '@/platform/api';
 import { getProject, updateProject, useProjectStore } from '@/store/project';
 import { toast, useUI } from '@/store/ui';
-import { addAdjustment, addAsset, addGenerator, addShape, addSound, addSticker, addText, applyEffect, applyFilter, applyTemplate, fillSlotWith, jumpToEdit } from '../actions';
+import { addAdjustment, addAsset, addGenerator, addShape, addSound, addSticker, addText, applyEffect, applyFilter, applyTemplate, fillSlotWith, innerSlot, jumpToEdit, setInnerMedia } from '../actions';
 import { addMotionPresetById, addMotionVariation } from '../motion/actions';
 import { Select, useElementSize } from '../common/controls';
 import { registerDropTarget, type DragPayload } from '../dnd';
@@ -264,43 +264,13 @@ function Timecode(): ReactNode {
   );
 }
 
-function Meter(): ReactNode {
+/** Header of the viewer: what is shown and at which size, and how it is shown. */
+function ViewerBar({ percent, onFullscreen }: { percent: number; onFullscreen: () => void }): ReactNode {
   const tr = useT();
-  const ref = useRef<HTMLDivElement>(null);
-  const playing = usePlayback((s) => s.playing);
-  useEffect(() => {
-    if (!playing) {
-      if (ref.current) ref.current.style.transform = 'scaleX(0)';
-      return;
-    }
-    let raf = 0;
-    let shown = 0;
-    const tick = (): void => {
-      const level = engine.level();
-      // Fast attack, slow release.
-      shown = level > shown ? level : shown * 0.9;
-      if (ref.current) ref.current.style.transform = `scaleX(${Math.min(1, Math.pow(shown, 0.6)).toFixed(3)})`;
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [playing]);
-  return (
-    <div className="meter" title={tr('Output level')}>
-      <div ref={ref} className="meter__fill" />
-    </div>
-  );
-}
-
-function Transport({ onFullscreen }: { onFullscreen: () => void }): ReactNode {
-  const tr = useT();
-  const playing = usePlayback((s) => s.playing);
-  const loop = useUI((s) => s.loop);
+  const settings = useProjectStore((s) => s.project.settings);
   const safeZones = useUI((s) => s.safeZones);
   const quality = useUI((s) => s.previewQuality);
-  const volume = useUI((s) => s.masterVolume);
   const set = useUI((s) => s.set);
-  const lastVolume = useRef(1);
   const scopesOpen = useColorAudioPrefs((s) => s.scopesOpen);
 
   const snapshot = async (): Promise<void> => {
@@ -318,31 +288,82 @@ function Transport({ onFullscreen }: { onFullscreen: () => void }): ReactNode {
   };
 
   return (
+    <header className="viewer-bar">
+      <div className="viewer-bar__side">
+        <h3 className="panel-title">{tr('Preview')}</h3>
+        <span className="viewer-bar__info mono">
+          {settings.width} × {settings.height} · {settings.fps} fps
+        </span>
+        <span className="viewer-bar__info viewer-bar__zoom mono">{percent}%</span>
+      </div>
+      <div className="viewer-bar__side viewer-bar__side--right">
+        {/* Performance & media: proxies toggle, render preview, background tasks. */}
+        <TransportMedia />
+        <Select
+          value={quality}
+          onChange={(v) => set({ previewQuality: v })}
+          style={{ width: 'auto', minWidth: 74, maxWidth: 112, height: 24 }}
+          options={[
+            { value: 1, label: tr('Full') },
+            { value: 0.5, label: tr('Half') },
+            { value: 0.25, label: tr('Quarter') },
+          ]}
+        />
+        <span className="vdivider" />
+        <button type="button" className={`icon-btn ${safeZones ? 'is-active' : ''}`} title={tr('Safe zones & centre guides')} onClick={() => set({ safeZones: !safeZones })}>
+          <Grid3x3 size={14} />
+        </button>
+        {/* colour-audio: video scopes dock */}
+        <button type="button" className={`icon-btn ${scopesOpen ? 'is-active' : ''}`} title={tr('Video scopes')} data-action="toggle-scopes" onClick={toggleScopes}>
+          <Activity size={14} />
+        </button>
+        <button type="button" className="icon-btn" title={tr('Save current frame as PNG')} onClick={() => void snapshot()}>
+          <Camera size={14} />
+        </button>
+        <button type="button" className="icon-btn" title={tr('Fullscreen preview (F)')} onClick={onFullscreen}>
+          <Maximize size={14} />
+        </button>
+      </div>
+    </header>
+  );
+}
+
+function Transport(): ReactNode {
+  const tr = useT();
+  const playing = usePlayback((s) => s.playing);
+  const loop = useUI((s) => s.loop);
+  const volume = useUI((s) => s.masterVolume);
+  const set = useUI((s) => s.set);
+  const lastVolume = useRef(1);
+
+  return (
     <div className="transport">
       <div className="transport__side">
         <Timecode />
-        {/* Performance & media: proxies toggle, render preview, background tasks. */}
-        <TransportMedia />
       </div>
       <div className="transport__center">
         <button type="button" className="icon-btn" title={tr('Previous edit point (↑)')} onClick={() => jumpToEdit(-1)}>
           <ChevronFirst size={17} />
         </button>
         <button type="button" className="icon-btn" title={tr('Previous frame (←)')} onClick={() => engine.stepFrames(-1)}>
-          <StepBack size={15} />
+          <StepBack size={14} fill="currentColor" />
         </button>
         <button type="button" className="play-btn" title={playing ? tr('Pause (Space)') : tr('Play (Space)')} onClick={() => engine.toggle()}>
-          {playing ? <Pause size={17} fill="currentColor" /> : <Play size={17} fill="currentColor" style={{ marginLeft: 2 }} />}
+          {playing ? <Pause size={17} fill="currentColor" strokeWidth={0} /> : <Play size={17} fill="currentColor" strokeWidth={0} style={{ marginLeft: 2 }} />}
         </button>
         <button type="button" className="icon-btn" title={tr('Next frame (→)')} onClick={() => engine.stepFrames(1)}>
-          <StepForward size={15} />
+          <StepForward size={14} fill="currentColor" />
         </button>
         <button type="button" className="icon-btn" title={tr('Next edit point (↓)')} onClick={() => jumpToEdit(1)}>
           <ChevronLast size={17} />
         </button>
       </div>
       <div className="transport__side transport__side--right">
-        <Meter />
+        <PenToolButton />
+        <button type="button" className={`icon-btn ${loop ? 'is-active' : ''}`} title={tr('Loop playback')} onClick={() => set({ loop: !loop })}>
+          <Repeat size={15} />
+        </button>
+        <span className="vdivider" />
         <button
           type="button"
           className="icon-btn"
@@ -354,12 +375,12 @@ function Transport({ onFullscreen }: { onFullscreen: () => void }): ReactNode {
             } else set({ masterVolume: lastVolume.current || 1 });
           }}
         >
-          {volume === 0 ? <VolumeX size={16} /> : volume < 0.5 ? <Volume1 size={16} /> : <Volume2 size={16} />}
+          {volume === 0 ? <VolumeX size={15} /> : volume < 0.5 ? <Volume1 size={15} /> : <Volume2 size={15} />}
         </button>
         <input
           type="range"
           className="slider transport__volume"
-          style={{ width: 70, flex: 'none', ['--pct' as string]: `${Math.min(100, volume * 100)}%` }}
+          style={{ width: 72, flex: 'none', ['--pct' as string]: `${Math.min(100, volume * 100)}%` }}
           min={0}
           max={1}
           step={0.01}
@@ -367,34 +388,6 @@ function Transport({ onFullscreen }: { onFullscreen: () => void }): ReactNode {
           title={tr('Preview volume (does not affect the export)')}
           onChange={(e) => set({ masterVolume: parseFloat(e.target.value) })}
         />
-        <span className="vdivider" />
-        <PenToolButton />
-        <button type="button" className={`icon-btn ${loop ? 'is-active' : ''}`} title={tr('Loop playback')} onClick={() => set({ loop: !loop })}>
-          <Repeat size={15} />
-        </button>
-        <button type="button" className={`icon-btn ${safeZones ? 'is-active' : ''}`} title={tr('Safe zones & centre guides')} onClick={() => set({ safeZones: !safeZones })}>
-          <Grid3x3 size={15} />
-        </button>
-        {/* colour-audio: video scopes dock */}
-        <button type="button" className={`icon-btn ${scopesOpen ? 'is-active' : ''}`} title={tr('Video scopes')} data-action="toggle-scopes" onClick={toggleScopes}>
-          <Activity size={15} />
-        </button>
-        <Select
-          value={quality}
-          onChange={(v) => set({ previewQuality: v })}
-          style={{ width: 74, height: 26 }}
-          options={[
-            { value: 1, label: tr('Full') },
-            { value: 0.5, label: tr('Half') },
-            { value: 0.25, label: tr('Quarter') },
-          ]}
-        />
-        <button type="button" className="icon-btn" title={tr('Save current frame as PNG')} onClick={() => void snapshot()}>
-          <Camera size={15} />
-        </button>
-        <button type="button" className="icon-btn" title={tr('Fullscreen preview (F)')} onClick={onFullscreen}>
-          <Maximize size={15} />
-        </button>
       </div>
     </div>
   );
@@ -420,7 +413,7 @@ export function Preview(): ReactNode {
 
   const { cw, ch } = designSize(settings);
   const stage = useMemo(() => {
-    const pad = 20;
+    const pad = 24; // room for the selection's rotate handle under a full-frame clip
     const availW = Math.max(40, area.width - pad * 2);
     const availH = Math.max(40, area.height - pad * 2);
     const k = Math.min(availW / cw, availH / ch);
@@ -461,7 +454,9 @@ export function Preview(): ReactNode {
           case 'asset': {
             const asset = project.assets[p.assetId];
             if (!asset) return;
-            if (under && under.clip.type === 'shape' && under.clip.shape.slot && asset.kind !== 'audio') fillSlotWith(under.id, asset);
+            const inner = under && innerSlot(under.clip, asset, engine.time - under.clip.start, pt);
+            if (under && inner) setInnerMedia(under.id, inner, asset);
+            else if (under && under.clip.type === 'shape' && under.clip.shape.slot && asset.kind !== 'audio') fillSlotWith(under.id, asset);
             else addAsset(asset, { time: engine.time });
             return;
           }
@@ -531,6 +526,7 @@ export function Preview(): ReactNode {
 
   return (
     <div className="preview" ref={rootRef} data-preview>
+      <ViewerBar percent={Math.round((stage.w / settings.width) * (window.devicePixelRatio || 1) * 100)} onFullscreen={fullscreen} />
       {/* colour-audio: the preview area shares its row with the docked scopes. */}
       <div className="preview__main">
       <div className="preview__area" ref={areaRef} onPointerDown={(e) => e.target === e.currentTarget && useUI.getState().clearSelection()}>
@@ -570,7 +566,7 @@ export function Preview(): ReactNode {
       </div>
       <ScopesDock />
       </div>
-      <Transport onFullscreen={fullscreen} />
+      <Transport />
     </div>
   );
 }

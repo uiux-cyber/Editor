@@ -1,14 +1,14 @@
 import type { ID, Track, TrackKind } from '@/core/types';
 
-export const HEADER_W = 138;
-export const RULER_H = 30;
+export const HEADER_W = 146;
+export const RULER_H = 28;
 export const LEFT_PAD = 14;
 export const RIGHT_PAD = 240;
 /** Empty band above the first track; dropping there creates a new track. */
-export const TOP_ZONE = 22;
+export const TOP_ZONE = 18;
 export const BOTTOM_ZONE = 40;
-export const TRACK_GAP = 4;
-export const TRACK_HEIGHT: Record<TrackKind, number> = { visual: 56, audio: 44 };
+export const TRACK_GAP = 2;
+export const TRACK_HEIGHT: Record<TrackKind, number> = { visual: 52, audio: 42 };
 
 /** View → Track size presets ("medium" is the default height). */
 export type TrackSize = 'small' | 'medium' | 'large';
@@ -17,6 +17,9 @@ export const TRACK_SIZES: Record<TrackSize, Record<TrackKind, number>> = {
   medium: TRACK_HEIGHT,
   large: { visual: 96, audio: 76 },
 };
+/** Colour bar with the clip's name on top of filmstrips and waveforms (slimmer on low tracks, none on the lowest). */
+export const clipBarHeight = (trackHeight: number): number => (trackHeight >= 40 ? 15 : trackHeight >= 30 ? 12 : 0);
+
 /** Limits for dragging a track's height. */
 export const TRACK_HEIGHT_LIMITS: Record<TrackKind, [number, number]> = { visual: [30, 180], audio: [26, 160] };
 

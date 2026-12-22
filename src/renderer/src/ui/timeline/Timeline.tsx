@@ -1,3 +1,4 @@
+import { MasterMeter } from '../coloraudio/MasterMeter';
 import {
   Blend,
   Bookmark,
@@ -14,6 +15,7 @@ import {
   Plus,
   Redo2,
   Scissors,
+  Spline,
   SquareSplitHorizontal,
   Trash2,
   Undo2,
@@ -67,6 +69,8 @@ import {
   detachAudioFromSelection,
   duplicateSelection,
   fillSlotWith,
+  innerSlot,
+  setInnerMedia,
   groupSelection,
   linkSelection,
   paste,
@@ -97,6 +101,8 @@ import { EditReadout, HistoryButton, MagneticButton, TrimToolButtons } from './E
 import { editedIds, installEditCursors, startEditGesture, useEditReadout, type GestureContext } from './editGestures';
 import { SNAP_PX, bestSnap, snapPoints, trackPointer } from './gestureUtils';
 import { HEADER_W, LEFT_PAD, MAX_PPS, MIN_PPS, RIGHT_PAD, RULER_H, TOP_ZONE, TRACK_HEIGHT, TRACK_SIZES, clampTrackHeight, layoutTracks, rowAt, rulerStep, timeToX, trackHeight, xToTime, type Layout, type TrackRow } from './geometry';
+import { GraphEditor } from '../graph/GraphEditor';
+import { toggleGraph, useGraph } from '../graph/store';
 import { HistoryPanel } from './HistoryPanel';
 import { MainMagnetIcon } from './icons';
 import { TrimMonitor } from './TrimMonitor';
@@ -192,7 +198,7 @@ function drawRuler(canvas: HTMLCanvasElement, width: number, scrollLeft: number,
   const { major, minor, frames } = rulerStep(pps, fps);
   const t0 = Math.max(0, xToTime(scrollLeft, pps));
   const t1 = xToTime(scrollLeft + width, pps);
-  ctx.font = '500 10.5px "Inter Variable", "Segoe UI", sans-serif';
+  ctx.font = '500 10px "Inter Variable", "Segoe UI", sans-serif';
   ctx.textBaseline = 'top';
 
   ctx.strokeStyle = cachedThemeColor('--ruler-tick', 'rgba(255,255,255,0.14)');
@@ -201,7 +207,7 @@ function drawRuler(canvas: HTMLCanvasElement, width: number, scrollLeft: number,
   for (let i = Math.floor(t0 / minor); i * minor <= t1; i++) {
     const t = i * minor;
     const x = Math.round(timeToX(t, pps) - scrollLeft) + 0.5;
-    ctx.moveTo(x, RULER_H - 5);
+    ctx.moveTo(x, RULER_H - 4);
     ctx.lineTo(x, RULER_H);
   }
   ctx.stroke();
@@ -212,7 +218,7 @@ function drawRuler(canvas: HTMLCanvasElement, width: number, scrollLeft: number,
   for (let i = Math.floor(t0 / major); i * major <= t1; i++) {
     const t = i * major;
     const x = Math.round(timeToX(t, pps) - scrollLeft) + 0.5;
-    ctx.moveTo(x, RULER_H - 11);
+    ctx.moveTo(x, RULER_H - 9);
     ctx.lineTo(x, RULER_H);
     const label = frames ? formatTimecode(t, fps) : formatTimecode(t, fps).replace(/:\d+$/, '');
     ctx.fillText(label, x + 4, 6);
@@ -241,11 +247,11 @@ function drawRuler(canvas: HTMLCanvasElement, width: number, scrollLeft: number,
   if (px > -10 && px < width + 10) {
     ctx.fillStyle = cachedThemeColor('--playhead', '#ffffff');
     ctx.beginPath();
-    ctx.moveTo(px - 6, 0);
-    ctx.lineTo(px + 6, 0);
-    ctx.lineTo(px + 6, 9);
-    ctx.lineTo(px, 16);
-    ctx.lineTo(px - 6, 9);
+    // A slim shield whose tip continues as the playhead line.
+    ctx.roundRect(px - 5.5, 1, 11, 11, [2.5, 2.5, 1, 1]);
+    ctx.moveTo(px - 5.5, 11.5);
+    ctx.lineTo(px + 5.5, 11.5);
+    ctx.lineTo(px, 18);
     ctx.closePath();
     ctx.fill();
   }
@@ -266,6 +272,7 @@ function Toolbar({ onZoom, onFit }: { onZoom: (pps: number) => void; onFit: () =
   const tool = useUI((s) => s.tool);
   const snapping = useUI((s) => s.snapping);
   const pps = useUI((s) => s.pxPerSec);
+  const graph = useGraph((s) => s.open);
   const hasSelection = useUI((s) => s.selection.length > 0 || !!s.selectedTransition);
   const canUndo = useProjectStore((s) => s.past.length > 0);
   const canRedo = useProjectStore((s) => s.future.length > 0);
@@ -306,8 +313,12 @@ function Toolbar({ onZoom, onFit }: { onZoom: (pps: number) => void; onFit: () =
         <button type="button" className="icon-btn" title={withShortcut(tr('Add marker at playhead'), 'timeline.addMarker')} onClick={addMarker}>
           <Bookmark size={15} />
         </button>
+        <button type="button" data-graph-toggle className={`icon-btn ${graph ? 'is-active' : ''}`} aria-pressed={graph} title={`${withShortcut(tr('Animation curves'), 'timeline.curves')} — ${tr('shape how the selected clip moves between keyframes')}`} onClick={toggleGraph}>
+          <Spline size={15} />
+        </button>
       </div>
-      <div className="tl-toolbar__group">
+      {/* The curve editor has its own zoom. */}
+      <div className="tl-toolbar__group" style={graph ? { visibility: 'hidden' } : undefined}>
         <button type="button" className="icon-btn" title={tr('Zoom out (-)')} onClick={() => onZoom(pps / 1.4)}>
           <ZoomOut size={15} />
         </button>
@@ -346,6 +357,7 @@ export function Timeline(): ReactNode {
   const tool = useUI((s) => s.tool);
   const runtime = useAssetRuntime((s) => s.items);
   const playing = usePlayback((s) => s.playing);
+  const graph = useGraph((s) => s.open);
 
   const [bodyRef, bodySize] = useElementSize<HTMLDivElement>();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -1043,6 +1055,9 @@ export function Timeline(): ReactNode {
       if (payload.kind === 'asset' && under && under.type === 'shape' && under.shape.slot && s.project.assets[payload.assetId]?.kind !== 'audio') {
         return { plan: { type: 'onClip', clipId: under.id }, hint: { ghost: null, clipId: under.id, cut: null } };
       }
+      if (payload.kind === 'asset' && under && innerSlot(under, s.project.assets[payload.assetId])) {
+        return { plan: { type: 'onClip', clipId: under.id }, hint: { ghost: null, clipId: under.id, cut: null } };
+      }
 
       const dur = payloadDuration(payload, s.project);
       let time = pos.time;
@@ -1089,6 +1104,8 @@ export function Timeline(): ReactNode {
     if (!el) return;
     return registerDropTarget(el, {
       over: (payload, x, y) => {
+        // The curve editor covers the tracks: nothing can be dropped there.
+        if (useGraph.getState().open) return false;
         const r = planDrop(payload, x, y);
         setHint(r ? r.hint : NO_HINT);
         return !!r;
@@ -1096,6 +1113,7 @@ export function Timeline(): ReactNode {
       leave: () => setHint(NO_HINT),
       drop: (payload, x, y) => {
         setHint(NO_HINT);
+        if (useGraph.getState().open) return;
         const r = planDrop(payload, x, y);
         if (!r) return;
         const { plan } = r;
@@ -1107,7 +1125,12 @@ export function Timeline(): ReactNode {
         if (plan.type === 'onClip') {
           if (payload.kind === 'effect') applyEffect(payload.effectId, plan.clipId);
           else if (payload.kind === 'filter') applyFilter(payload.filterId, plan.clipId);
-          else if (payload.kind === 'asset' && project.assets[payload.assetId]) fillSlotWith(plan.clipId, project.assets[payload.assetId]);
+          else if (payload.kind === 'asset' && project.assets[payload.assetId]) {
+            const asset = project.assets[payload.assetId];
+            const slot = innerSlot(project.clips[plan.clipId], asset);
+            if (slot) setInnerMedia(plan.clipId, slot, asset);
+            else fillSlotWith(plan.clipId, asset);
+          }
           return;
         }
         if (plan.type === 'template') {
@@ -1185,7 +1208,8 @@ export function Timeline(): ReactNode {
       <Toolbar onZoom={(v) => setZoom(v)} onFit={fitZoom} />
       <CompoundBar />
       <ThumbnailBar />
-      <div className="tl-body" ref={bodyRef}>
+      <div className="tl-main">
+      <div className="tl-body" inert={graph} ref={bodyRef}>
         <div className="tl-headers" style={{ width: HEADER_W }}>
           <div className="tl-headers__corner" style={{ height: RULER_H }}>
             <button type="button" className="icon-btn icon-btn--sm" title={tr('Add video track')} onClick={() => addTrackOfKind('visual')}>
@@ -1240,7 +1264,7 @@ export function Timeline(): ReactNode {
                   ) : isMain ? (
                     <span className="tl-header__name tl-header__name--main truncate" onDoubleClick={() => setRenaming(track.id)} title={tr('Main track ({name}) — magnetic: clips stay together with no gaps, and clips dropped here are inserted at the nearest cut. Double-click to rename.', { name: track.name })}>
                       <MainMagnetIcon size={12} />
-                      {tr('Main')}
+                      <span className="truncate">{tr('Main')}</span>
                     </span>
                   ) : (
                     <span className="tl-header__name truncate" onDoubleClick={() => setRenaming(track.id)} title={tr('Double-click to rename')}>
@@ -1352,6 +1376,9 @@ export function Timeline(): ReactNode {
             )}
           </div>
         </div>
+      </div>
+      <MasterMeter />
+      {graph && <GraphEditor />}
       </div>
       <EditReadout />
       <TrimMonitor />

@@ -6,7 +6,7 @@ import { getProject } from '@/store/project';
 import { useUI } from '@/store/ui';
 import type { Command } from '../index';
 import { applyBrandToSelection } from '../../templates/apply';
-import { setIncludeMusic, setUseBrand, useTemplates } from '../../templates/store';
+import { setIncludeMusic, setOneClip, setUseBrand, useTemplates } from '../../templates/store';
 import { openTemplatesWindow } from '../../templates/windows';
 
 const inEditor = (): boolean => useUI.getState().screen === 'editor';
@@ -57,6 +57,14 @@ const commands: Command[] = [
     group: 'Templates',
     keywords: ['music', 'sound', 'templates', 'toggle'],
     run: () => setIncludeMusic(!useTemplates.getState().includeMusic),
+  },
+  {
+    id: 'templates.toggleOneClip',
+    title: 'Add templates as one clip',
+    group: 'Templates',
+    keywords: ['compound', 'single', 'layers', 'tidy', 'templates', 'toggle'],
+    checked: () => useTemplates.getState().oneClip,
+    run: () => setOneClip(!useTemplates.getState().oneClip),
   },
   {
     id: 'templates.showMine',

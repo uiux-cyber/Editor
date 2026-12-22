@@ -13,13 +13,12 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 28px;
-  min-width: 200px;
+  height: 26px;
+  min-width: 190px;
   margin-right: 4px;
   padding: 0 5px 0 10px;
-  border-radius: var(--r-md);
-  background: var(--bg-2);
-  box-shadow: 0 0 0 1px var(--line-2) inset;
+  border-radius: var(--r-sm);
+  background: var(--bg-1);
   color: var(--text-2);
   font-size: 12px;
   transition:
@@ -33,7 +32,6 @@
 }
 .titlebar__search:hover {
   background: var(--bg-3);
-  box-shadow: 0 0 0 1px var(--line-3) inset;
   color: var(--text-1);
 }
 .titlebar__search .kbd {
@@ -56,7 +54,7 @@
   color: var(--on-accent);
 }
 .menu__item:focus .menu__shortcut {
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--on-accent);
 }
 .menu__item[aria-checked='false'] .menu__icon {
   opacity: 0;
@@ -79,11 +77,6 @@
 
 /* ---- Editor panels (F6 landmarks) ------------------------------------------------------- */
 
-.editor__pane--library {
-  display: flex;
-  flex: none;
-  min-width: 0;
-}
 [data-pane]:focus {
   outline: none;
 }
@@ -96,14 +89,6 @@
 .settings:focus,
 .palette:focus {
   outline: none;
-}
-.recent-card:focus-within .recent-card__remove {
-  opacity: 1;
-}
-.recent-card:focus-visible {
-  border-color: var(--accent);
-  outline: none;
-  box-shadow: 0 0 0 2px var(--focus-ring);
 }
 
 /* ---- Command palette ------------------------------------------------------------------- */
@@ -245,6 +230,9 @@
   color: var(--text-3);
   font-size: 11.5px;
 }
+.palette__item.is-active .palette__detail {
+  color: var(--text-2);
+}
 .palette__hit {
   background: transparent;
   color: var(--accent-text);
@@ -260,7 +248,7 @@
   flex: none;
 }
 .palette__state.is-on {
-  background: color-mix(in srgb, var(--green) 18%, transparent);
+  background: color-mix(in srgb, var(--green) 14%, transparent);
   color: var(--green);
 }
 .palette__kind {
@@ -584,11 +572,11 @@
 
 /* Theme previews show the actual palettes, so they use fixed colours on purpose. */
 .theme-preview {
-  --tp-bg: #07080b;
-  --tp-panel: #13161c;
-  --tp-line: #232833;
+  --tp-bg: #0b0b0c;
+  --tp-panel: #1a1a1c;
+  --tp-line: #323236;
   --tp-stage: #000;
-  --tp-tl: #0d0f13;
+  --tp-tl: #1a1a1c;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -599,14 +587,14 @@
   box-shadow: 0 0 0 1px var(--line-2);
 }
 .theme-preview--light {
-  --tp-bg: #e4e7ed;
-  --tp-panel: #f3f4f7;
-  --tp-line: #d1d5de;
-  --tp-stage: #11141b;
-  --tp-tl: #f3f4f7;
+  --tp-bg: #cfcfd3;
+  --tp-panel: #f5f5f6;
+  --tp-line: #dfdfe2;
+  --tp-stage: #161618;
+  --tp-tl: #f5f5f6;
 }
 .theme-preview--system {
-  background: linear-gradient(115deg, #07080b 0 50%, #e4e7ed 50% 100%);
+  background: linear-gradient(115deg, #0b0b0c 0 50%, #cfcfd3 50% 100%);
 }
 .theme-preview--system .theme-preview__bar,
 .theme-preview--system .theme-preview__body,
@@ -643,7 +631,7 @@
   width: 40%;
   height: 40%;
   border-radius: 4px;
-  background: linear-gradient(135deg, #7c5cff, #22d3ee);
+  background: var(--accent);
 }
 .theme-preview__tl {
   display: flex;
@@ -1125,7 +1113,7 @@
 .claude-approval > svg {
   flex: none;
   margin-top: 2px;
-  color: #f59e0b;
+  color: var(--amber);
 }
 .claude-approval p {
   margin: 0 0 8px;
@@ -1206,7 +1194,7 @@
   color: var(--text-0);
 }
 .claude-state.is-ok > svg {
-  color: #34d399;
+  color: var(--green);
 }
 .claude-steps--numbered {
   list-style: decimal;
@@ -1235,9 +1223,8 @@
   gap: 14px;
   margin: 4px 0 28px;
   padding: 14px 16px;
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-md, 10px);
-  background: linear-gradient(100deg, var(--accent-soft), transparent 70%), var(--bg-1);
+  border-radius: var(--r-lg);
+  background: var(--bg-1);
 }
 .claude-card__icon {
   display: grid;

@@ -5,7 +5,7 @@ export type Screen = 'home' | 'editor';
 export type LibraryTab = 'media' | 'templates' | 'text' | 'motion' | 'stickers' | 'transitions' | 'effects' | 'filters' | 'audio' | 'elements' | 'tools';
 /** Tools. ripple / roll / slip / slide are the timeline trim modes (ui/timeline/editGestures.ts); `pen` draws bezier path shapes on the preview (ui/preview/pen). */
 export type Tool = 'select' | 'blade' | 'ripple' | 'roll' | 'slip' | 'slide' | 'pen';
-export type ModalId = 'export' | 'newProject' | 'shortcuts' | 'settings' | 'projectSettings' | 'collect' | 'update' | 'thumbnailFrame' | 'thumbnailFeed' | 'thumbnailExport' | null;
+export type ModalId = 'export' | 'newProject' | 'shortcuts' | 'settings' | 'projectSettings' | 'collect' | 'update' | 'workspace' | 'thumbnailFrame' | 'thumbnailFeed' | 'thumbnailExport' | null;
 
 export interface Toast {
   id: number;
@@ -38,6 +38,9 @@ interface UIState {
   modal: ModalId;
   toasts: Toast[];
   clipboard: ClipboardData | null;
+  /** Panels beside the preview (see ui/workspace). */
+  libraryOpen: boolean;
+  inspectorOpen: boolean;
   leftWidth: number;
   rightWidth: number;
   timelineHeight: number;
@@ -75,6 +78,8 @@ export const useUI = create<UIState>()((set, get) => ({
   modal: null,
   toasts: [],
   clipboard: null,
+  libraryOpen: true,
+  inspectorOpen: true,
   leftWidth: 380,
   rightWidth: 320,
   timelineHeight: 320,
@@ -82,7 +87,7 @@ export const useUI = create<UIState>()((set, get) => ({
   editingText: null,
 
   setScreen: (screen) => set({ screen }),
-  setLibraryTab: (libraryTab) => set({ libraryTab }),
+  setLibraryTab: (libraryTab) => set({ libraryTab, libraryOpen: true }),
   select: (ids) => set({ selection: ids, selectedTransition: null }),
   toggleSelect: (id) => {
     const sel = get().selection;

@@ -179,8 +179,13 @@ folder registers it automatically.
     main layouts, enumerated as a feed that never shows a design twice and ends when it runs out;
     flicker fixes (per-consumer Motion frame scheduling, the preview holds its last picture while a
     video seeks).
-12. **Still to do before wide distribution**: code signing, opt-in crash reports, GPU / low-RAM beta.
-13. **Content cadence**: monthly template and sticker drops through the same pack format.
+12. **Shipped in 2.0** — the studio redesign: a new editor screen, library and Home (start from
+    footage, project pictures), readable text in both themes (`tests/theme.test.ts`); the curve editor (`ui/graph`: value and speed
+    curves, drawn easing stored in `Keyframe.curve`); workspaces (`ui/workspace`: five layouts,
+    one's own, panel sizes kept between sessions); templates as one clip (`foldTemplate`, with the
+    texts and media of a compound clip editable in the inspector through `compoundFields`).
+13. **Still to do before wide distribution**: code signing, opt-in crash reports, GPU / low-RAM beta.
+14. **Content cadence**: monthly template and sticker drops through the same pack format.
 
 ---
 
@@ -192,6 +197,10 @@ folder registers it automatically.
 - Changing clip speed changes the pitch of its sound unless "Keep pitch" is on (WSOLA time-stretch,
   also through speed ramps; above ~4× the stretched sound becomes choppy). Reversed clips longer than
   5 minutes play silently in the preview (they export with sound).
+- Templates that grade or blend with the footage below them (`touchesFootageBelow`) are added as
+  layers even when "one clip" is on: inside a compound clip they would only see each other.
+- Keyframes (and so the curve editor) cover position, scale, rotation, opacity and volume; effect
+  settings cannot be animated yet.
 - The installer is unsigned, so Windows SmartScreen shows a warning on first run.
 - Only built-in music beds can be attached to templates (`TemplateDef.music`); user templates keep
   built-in sounds, and other audio only when the template embeds its media.

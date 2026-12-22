@@ -157,6 +157,19 @@ describe('keymap', () => {
     expect(parseOverrides({ a: ['ctrl+k', 3, 'Bogus+Key'], b: 'nope' })).toEqual({ a: ['Ctrl+K'] });
   });
 
+  it('keeps the user’s own shortcut when a new version brings a command with the same default', () => {
+    const before = [{ id: 'clip.duplicate', shortcut: 'Ctrl+D' }, { id: 'clip.split', shortcut: 'S' }];
+    const overrides = withBindings({}, before[1], ['S', 'Alt+1']);
+    // The new command is listed first, as it would be in an alphabetically earlier file.
+    const after = [{ id: 'a.workspace', shortcut: 'Alt+1' }, ...before];
+    const bindings = resolveBindings(after, overrides);
+    expect(indexBindings(bindings).get('Alt+1')).toEqual(['a.workspace', 'clip.split']);
+    expect(indexBindings(bindings, overrides).get('Alt+1')).toEqual(['clip.split']);
+    // Everything else is as before, and the settings still point out the clash.
+    expect(indexBindings(bindings, overrides).get('Ctrl+D')).toEqual(['clip.duplicate']);
+    expect(findConflicts(bindings).get('Alt+1')).toEqual(['a.workspace', 'clip.split']);
+  });
+
   it('formats key caps for display', () => {
     expect(shortcutKeys('Ctrl+Shift+ArrowLeft')).toEqual(['Ctrl', 'Shift', '←']);
     expect(shortcutLabel('Shift+Delete')).toBe('Shift+Del');

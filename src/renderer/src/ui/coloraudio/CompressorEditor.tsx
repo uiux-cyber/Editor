@@ -38,7 +38,7 @@ function TransferGraph({ s }: { s: CompressorSettings }): ReactNode {
     d += `${i === 0 ? 'M' : 'L'}${pos(inDb).toFixed(1)},${(G - pos(out)).toFixed(1)}`;
   }
   return (
-    <svg className="comp__graph" viewBox={`0 0 ${G} ${G}`} data-comp-graph>
+    <svg className="comp__graph on-dark" viewBox={`0 0 ${G} ${G}`} data-comp-graph>
       {[-48, -36, -24, -12].map((db) => (
         <g key={db}>
           <line className="eq__grid" x1={pos(db)} x2={pos(db)} y1={0} y2={G} />

@@ -9,6 +9,7 @@
  *  - wraps it all into a regular `TemplateDef`.
  */
 
+import { sanitizeEaseCurve } from '@/core/bezier';
 import { EASE_IDS } from '@/core/easing';
 import { NEUTRAL_GRADE, uid } from '@/core/factory';
 import { createProject } from '@/core/project';
@@ -275,7 +276,9 @@ function keyframes(p: Problems, path: string, v: unknown, duration: number): Cli
       }
       const ease = typeof f.ease === 'string' && (EASE_IDS as string[]).includes(f.ease) ? (f.ease as (typeof EASE_IDS)[number]) : 'easeInOut';
       if (f.ease !== undefined && ease !== f.ease) p.error(`${fp}.ease`, `unknown easing "${String(f.ease)}"`);
-      return { t: num(p, `${fp}.t`, f.t, 0, duration + 0.001, 0)!, v: num(p, `${fp}.v`, f.v, -1e5, 1e5, 0)!, ease };
+      const curve = f.curve === undefined ? undefined : sanitizeEaseCurve(f.curve);
+      if (f.curve !== undefined && !curve) p.error(`${fp}.curve`, 'must be [x1, y1, x2, y2]');
+      return { t: num(p, `${fp}.t`, f.t, 0, duration + 0.001, 0)!, v: num(p, `${fp}.v`, f.v, -1e5, 1e5, 0)!, ease, ...(curve ? { curve } : {}) };
     });
   }
   return out;

@@ -426,11 +426,6 @@ class Engine {
     return this.compositor?.layout ?? new Map();
   }
 
-  /** Output level 0..1 for the meter. */
-  level(): number {
-    return this.playing ? (this.pool?.level() ?? 0) : 0;
-  }
-
   // --- colour-audio ------------------------------------------------------------------------
   private renderedListeners = new Set<(c: Compositor) => void>();
 
@@ -440,11 +435,36 @@ class Engine {
     return () => this.renderedListeners.delete(cb);
   }
 
+  /** Stereo peak levels (0..1, linear) of the master output while playing, else null. */
+  masterLevels(): [number, number] | null {
+    return this.playing && this.pool ? this.pool.masterLevels() : null;
+  }
+
   /** Stereo peak levels (0..1, linear) of a track's bus while playing, else null. */
   trackLevels(trackId: ID): [number, number] | null {
     return this.playing && this.pool ? this.pool.trackLevels(trackId) : null;
   }
   // --- end colour-audio --------------------------------------------------------------------
+
+  /** Wait until the preview shows its final picture (media loaded, `quiet` ms without a redraw), at most `max` ms. */
+  settled(max = 2500, quiet = 250): Promise<void> {
+    return new Promise((resolve) => {
+      let quietTimer = 0;
+      const wait = (): void => {
+        window.clearTimeout(quietTimer);
+        quietTimer = window.setTimeout(() => (this.canvas && !this.pool?.isSettling() ? done() : wait()), quiet);
+      };
+      const off = this.onRendered(wait);
+      const hardTimer = window.setTimeout(() => done(), max);
+      const done = (): void => {
+        window.clearTimeout(quietTimer);
+        window.clearTimeout(hardTimer);
+        off();
+        resolve();
+      };
+      wait();
+    });
+  }
 
   /** PNG of the current frame at preview resolution. */
   async snapshot(): Promise<Blob | null> {

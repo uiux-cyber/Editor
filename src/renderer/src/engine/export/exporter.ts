@@ -30,10 +30,11 @@ import {
   type VideoCodec,
 } from 'mediabunny';
 import { toSrt, toVtt, type CaptionCue } from '@/core/captions';
+import { deepClips } from '@/core/compound';
 import { mediaInstances, parentGainAt, type MediaInstance } from '@/core/nested';
 import { getIndex, projectDuration } from '@/core/project';
 import { clipGainAt } from '@/core/scene';
-import type { ID, MediaAsset, Project } from '@/core/types';
+import type { Clip, ID, MediaAsset, Project } from '@/core/types';
 import { api } from '@/platform/api';
 import { buildChain, chainKey } from '../audio/chain';
 import { ClipAudioRenderer, openAudioSource, type AudioSource } from '../audio/render';
@@ -640,10 +641,14 @@ export function exportWarnings(project: Project, missingAssets: ReadonlySet<ID>)
   let slots = 0;
   let missing = 0;
   const hidden = new Set(project.tracks.filter((t) => t.hidden).map((t) => t.id));
-  for (const clip of Object.values(project.clips)) {
-    if (hidden.has(clip.trackId)) continue;
+  const count = (clip: Clip): void => {
     if (clip.type === 'shape' && clip.shape.slot) slots++;
     if ('assetId' in clip && missingAssets.has(clip.assetId)) missing++;
+  };
+  for (const clip of Object.values(project.clips)) {
+    if (hidden.has(clip.trackId)) continue;
+    count(clip);
+    if (clip.type === 'compound') deepClips(clip.sequence).forEach(count);
   }
   return { slots, missing };
 }

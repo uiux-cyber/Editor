@@ -126,6 +126,18 @@ function assertRead(p: string): void {
 // Automated tests set KINORA_E2E_DIR: writes inside that folder skip the native save dialog.
 const e2eDir = process.env.KINORA_E2E_DIR ? path.resolve(process.env.KINORA_E2E_DIR) : null;
 const insideE2eDir = (p: string): boolean => !!e2eDir && normPath(p).startsWith(normPath(e2eDir) + path.sep);
+/**
+ * Automated tests: the test tool misses the first page if it attaches while the window is loading
+ * it, and then waits for that page forever. A test run therefore opens its window once the tool
+ * has attached (Playwright then calls `__playwright_run`), or after five seconds without one.
+ */
+const testToolAttached =
+  e2eDir && app.commandLine.hasSwitch('inspect')
+    ? new Promise<void>((resolve) => {
+        (globalThis as { __playwright_run?: () => void }).__playwright_run = resolve;
+        setTimeout(resolve, 5000);
+      })
+    : null;
 
 function assertWrite(p: string): void {
   if (insideE2eDir(p)) return;
@@ -385,9 +397,9 @@ function createWindow(): void {
     minHeight: 680,
     show: false,
     title: APP_NAME,
-    backgroundColor: '#0b0c10',
+    backgroundColor: '#0b0b0c',
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#0b0c10', symbolColor: '#aab1c0', height: 40 },
+    titleBarOverlay: { color: '#0b0b0c', symbolColor: '#c9c9cd', height: 40 },
     // Shipped as resources\icon.png (extraResources); in development it is in the project's resources.
     icon: app.isPackaged ? path.join(process.resourcesPath, 'icon.png') : path.join(__dirname, '../../resources/icon.png'),
     webPreferences: {
@@ -518,12 +530,19 @@ function registerIpc(): void {
     });
     return alive;
   });
-  handle('app:addRecent', (entry: RecentProject) => {
-    if (!entry || typeof entry.path !== 'string') return;
-    const list = getRecent().filter((r) => normPath(r.path) !== normPath(entry.path));
-    list.unshift({ ...entry, openedAt: Date.now() });
+  handle('app:addRecent', (entry: RecentProject): string | null => {
+    if (!entry || typeof entry.path !== 'string') return null;
+    const same = (r: RecentProject): boolean => normPath(r.path) === normPath(entry.path);
+    const thumbnail = entry.thumbnail ?? getRecent().find(same)?.thumbnail;
+    const list = getRecent().filter((r) => !same(r));
+    list.unshift({ ...entry, thumbnail, openedAt: Date.now() });
     store.set('recentProjects', list.slice(0, 24));
     app.addRecentDocument(entry.path);
+    return thumbnail ?? null;
+  });
+  handle('app:setRecentThumbnail', (p: string, thumbnail: string) => {
+    if (typeof p !== 'string' || typeof thumbnail !== 'string' || !thumbnail.startsWith('data:image/')) return;
+    store.set('recentProjects', getRecent().map((r) => (normPath(r.path) === normPath(p) ? { ...r, thumbnail } : r)));
   });
   handle('app:removeRecent', (p: string) => {
     store.set('recentProjects', getRecent().filter((r) => normPath(r.path) !== normPath(p)));
@@ -817,7 +836,8 @@ if (gotLock) {
     session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => callback(allowed.has(permission)));
     session.defaultSession.setPermissionCheckHandler((_wc, permission) => allowed.has(permission));
 
-    createWindow();
+    if (testToolAttached) void testToolAttached.then(createWindow);
+    else createWindow();
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();

@@ -31,8 +31,8 @@
 /* Clips are transparent: show them on a dark stage in either theme. */
 .motion-tile__thumb {
   background:
-    radial-gradient(120% 120% at 50% 0%, #252834 0%, #12141a 70%),
-    #12141a;
+    radial-gradient(120% 120% at 50% 0%, #2a2a2d 0%, #161617 70%),
+    #161617;
 }
 .motion-tile__loading {
   position: absolute;

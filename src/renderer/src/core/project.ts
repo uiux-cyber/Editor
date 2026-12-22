@@ -4,6 +4,7 @@
  */
 
 import { makeTrack, uid } from './factory';
+import { sanitizeEaseCurve } from './bezier';
 import { splitKeyframes, baseProp } from './keyframes';
 import { EPS, clipEnd, snapToFrame } from './time';
 import { maxDurationFor, retimeClip, sanitizeRamp } from './timemap';
@@ -38,6 +39,20 @@ export interface NewProjectOptions {
   height: number;
   fps: number;
   background?: string;
+}
+
+/** Frame rates a project can have. */
+export const FRAME_RATES = [23.976, 24, 25, 29.97, 30, 50, 59.94, 60] as const;
+/** Longest side of a project made from footage (larger pictures are scaled down). */
+const MAX_FOOTAGE_SIDE = 3840;
+
+/** Project size and frame rate that fit a video or picture; null when it has no picture. */
+export function formatFromFootage(asset: Pick<MediaAsset, 'width' | 'height' | 'fps'>): { width: number; height: number; fps: number | null } | null {
+  if (!(asset.width >= 16) || !(asset.height >= 16)) return null;
+  const k = Math.min(1, MAX_FOOTAGE_SIDE / Math.max(asset.width, asset.height));
+  const even = (v: number): number => Math.max(16, Math.round((v * k) / 2) * 2);
+  const nearest = FRAME_RATES.reduce((a, b) => (Math.abs(b - asset.fps) < Math.abs(a - asset.fps) ? b : a));
+  return { width: even(asset.width), height: even(asset.height), fps: Math.abs(nearest - asset.fps) < 0.05 ? nearest : null };
 }
 
 export function createProject(opts: NewProjectOptions): Project {
@@ -232,7 +247,7 @@ export function maxDurationFromSource(clip: Clip, assets: Record<ID, MediaAsset>
 // Track mutations
 // ---------------------------------------------------------------------------------------------
 
-function nextTrackName(p: Project, kind: TrackKind): string {
+export function nextTrackName(p: Project, kind: TrackKind): string {
   const prefix = kind === 'visual' ? 'V' : 'A';
   let n = p.tracks.filter((t) => t.kind === kind).length + 1;
   const names = new Set(p.tracks.map((t) => t.name));
@@ -688,6 +703,22 @@ export function fillSlot(p: Project, slotId: ID, asset: MediaAsset): ID | null {
   return clip.id;
 }
 
+/**
+ * Mutates. Put another photo or video in place of a picture, keeping its place, size, animation
+ * and look (the new media is cropped to fill the same frame). Returns the new clip's id.
+ */
+export function replaceMedia(p: Project, clipId: ID, asset: MediaAsset): ID | null {
+  const clip = p.clips[clipId];
+  const old = clip && (clip.type === 'image' || clip.type === 'video') ? p.assets[clip.assetId] : undefined;
+  if (!clip || !old || (clip.type !== 'image' && clip.type !== 'video') || asset.kind === 'audio') return null;
+  const { cw, ch } = designSize(p.settings);
+  const crop = clip.crop ?? { l: 0, t: 0, r: 0, b: 0 };
+  // The frame the old picture fills, as the placeholder it could have come from.
+  const frame = fitContain(old.width * (1 - crop.l - crop.r), old.height * (1 - crop.t - crop.b), cw, ch);
+  p.clips[clipId] = { ...clip, type: 'shape', shape: { kind: 'rect', width: frame.w, height: frame.h, radius: 0, slot: true } } as unknown as ShapeClip;
+  return fillSlot(p, clipId, asset);
+}
+
 // ---------------------------------------------------------------------------------------------
 // Serialisation
 // ---------------------------------------------------------------------------------------------
@@ -815,6 +846,15 @@ function sanitizeSequence(src: { tracks: Track[]; clips: unknown; transitions: u
     if (!(num(clip.duration, 0) > 0) || !Number.isFinite(clip.start)) continue;
     if ((clip.type === 'video' || clip.type === 'audio' || clip.type === 'image') && !assets[clip.assetId]) continue;
     clip.start = Math.max(0, clip.start);
+    for (const frames of Object.values(isObj(clip.keyframes) ? clip.keyframes : {})) {
+      if (!Array.isArray(frames)) continue;
+      for (const k of frames) {
+        if (k?.curve === undefined) continue;
+        const curve = sanitizeEaseCurve(k.curve);
+        if (curve) k.curve = curve;
+        else delete k.curve;
+      }
+    }
     if (clip.groupId !== undefined && typeof clip.groupId !== 'string') delete clip.groupId;
     if (clip.linkId !== undefined && typeof clip.linkId !== 'string') delete clip.linkId;
     if (clip.type !== 'audio') {

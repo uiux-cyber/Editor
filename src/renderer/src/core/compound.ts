@@ -21,7 +21,7 @@ import { addTrack, cleanupTransitions, ensureBaseTracks, isFree, isMagneticTrack
 import { EPS, clipEnd, snapToFrame } from './time';
 import { retimeClip, sequenceEnd } from './timemap';
 import { getThumbnail, thumbnailOfPath, thumbnailProject } from './thumbnails';
-import type { Clip, CompoundClip, ID, KeyframeProp, Marker, Project, Sequence, Track, Transition } from './types';
+import type { Clip, CompoundClip, ID, ImageClip, KeyframeProp, Marker, Project, Sequence, ShapeClip, TextClip, Track, Transition, VideoClip, VisualClip } from './types';
 
 /** Nesting deeper than this is not rendered (guards against malformed files). */
 export const MAX_NESTING = 8;
@@ -214,6 +214,94 @@ function fixTransitions(transitions: Record<ID, Transition>, clips: Record<ID, C
   return out ?? transitions;
 }
 
+/**
+ * Whether layers (bottom → top) reach through to whatever lies under them: an adjustment layer or
+ * a blend mode with no full-frame picture of their own below. Inside a compound clip they would
+ * only see each other, so folding them would change the picture.
+ */
+export function touchesFootageBelow(layers: readonly Clip[], cw: number, ch: number): boolean {
+  const opaque = (c: string): boolean => /^#[0-9a-f]{6}$/i.test(c);
+  const fills = (c: Clip): boolean => {
+    if (c.type === 'audio' || c.type === 'adjustment' || c.type === 'text' || c.type === 'sticker' || c.blendMode !== 'normal' || c.transform.opacity < 1 || c.mask) return false;
+    // While it comes and goes (a fade, a wipe) the footage shows through.
+    if (c.anim?.in || c.anim?.out || c.keyframes?.opacity) return false;
+    if (c.type === 'generator') return true;
+    if (c.type !== 'shape' || c.shape.kind !== 'rect') return false;
+    const { x, y, scaleX, scaleY } = c.transform;
+    const covers = (c.shape.width * scaleX) / 2 - Math.abs(x) >= cw / 2 - 1 && (c.shape.height * scaleY) / 2 - Math.abs(y) >= ch / 2 - 1;
+    const f = c.shape.fill;
+    return covers && (!!c.shape.slot || (f.type === 'solid' ? opaque(f.color) : f.stops.every((s) => opaque(s.color))));
+  };
+  return layers.some((c, i) => {
+    if (c.type === 'audio' || (c.type !== 'adjustment' && c.blendMode === 'normal')) return false;
+    return !layers.slice(0, i).some((b) => fills(b) && b.start <= c.start + EPS && clipEnd(b) >= clipEnd(c) - EPS);
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// The contents, edited from outside (templates added as one clip)
+// ---------------------------------------------------------------------------------------------
+
+/** What a compound clip offers to fill in without opening it. */
+export interface CompoundFields {
+  texts: TextClip[];
+  /** Empty photo / video placeholders and the pictures already placed. */
+  media: (ShapeClip | ImageClip | VideoClip)[];
+}
+
+/** Texts and pictures directly inside a compound clip: in order of appearance, then top to bottom, left to right. */
+export function compoundFields(clip: CompoundClip): CompoundFields {
+  const order = (a: VisualClip, b: VisualClip): number => (Math.abs(a.start - b.start) > 0.75 ? a.start - b.start : Math.abs(a.transform.y - b.transform.y) > 20 ? a.transform.y - b.transform.y : a.transform.x - b.transform.x);
+  const clips = Object.values(clip.sequence.clips);
+  return {
+    // Counters write their own text, captions belong to the caption tools.
+    texts: clips.filter((c): c is TextClip => c.type === 'text' && !c.counter && !c.caption).sort(order),
+    media: clips.filter((c): c is ShapeClip | ImageClip | VideoClip => (c.type === 'shape' && !!c.shape.slot) || c.type === 'image' || c.type === 'video').sort(order),
+  };
+}
+
+/** Mutates. Runs `fn` on the inside of a compound clip as if it were a project. */
+export function editInside<T>(p: Project, compoundId: ID, fn: (inside: Project) => T): T | null {
+  const c = p.clips[compoundId];
+  if (c?.type !== 'compound') return null;
+  const inside: Project = { ...p, tracks: c.sequence.tracks, clips: c.sequence.clips, transitions: c.sequence.transitions };
+  const result = fn(inside);
+  c.sequence.tracks = inside.tracks;
+  c.sequence.clips = inside.clips;
+  c.sequence.transitions = inside.transitions;
+  return result;
+}
+
+/**
+ * The empty placeholder a picture dropped on a compound clip goes to: the one under the pointer
+ * (`point`, design pixels from the centre of the frame) when there is one, else the first one
+ * visible at `time` (seconds into the clip), else the first one at all.
+ */
+export function slotForDrop(clip: CompoundClip, time?: number, point?: { x: number; y: number }): ID | null {
+  const slots = compoundFields(clip).media.filter((c): c is ShapeClip => c.type === 'shape');
+  const at = clip.trimIn + (time ?? 0);
+  const visible = time === undefined ? slots : slots.filter((s) => at >= s.start - EPS && at < clipEnd(s));
+  if (point) {
+    const { x, y, scaleX, scaleY, rotation } = clip.transform;
+    const inside = turn(point.x - x, point.y - y, -rotation);
+    const px = inside.x / (scaleX || 1);
+    const py = inside.y / (scaleY || 1);
+    const hit = visible.filter((s) => {
+      const d = turn(px - s.transform.x, py - s.transform.y, -s.transform.rotation);
+      return Math.abs(d.x) <= (s.shape.width * Math.abs(s.transform.scaleX)) / 2 && Math.abs(d.y) <= (s.shape.height * Math.abs(s.transform.scaleY)) / 2;
+    });
+    // The smallest one wins: a small picture usually lies on top of a big one.
+    hit.sort((a, b) => a.shape.width * a.shape.height - b.shape.width * b.shape.height);
+    if (hit[0]) return hit[0].id;
+  }
+  return (visible[0] ?? slots[0])?.id ?? null;
+}
+
+const turn = (x: number, y: number, degrees: number): { x: number; y: number } => {
+  const a = (degrees * Math.PI) / 180;
+  return { x: x * Math.cos(a) - y * Math.sin(a), y: x * Math.sin(a) + y * Math.cos(a) };
+};
+
 // ---------------------------------------------------------------------------------------------
 // Create / break apart
 // ---------------------------------------------------------------------------------------------
@@ -344,6 +432,17 @@ export function compoundHasOwnLook(c: CompoundClip): boolean {
     !!c.cornerRadius ||
     !!c.keyframes && KF_PROPS.some((k) => k !== 'volume' && !!c.keyframes?.[k]?.length)
   );
+}
+
+/**
+ * A copy of the project with every compound clip among `ids` broken apart (nested ones too), and
+ * the ids of the clips that stand in for them. For features that work on plain layers.
+ */
+export function unfold(project: Project, ids: readonly ID[]): { project: Project; ids: ID[] } {
+  if (!ids.some((id) => project.clips[id]?.type === 'compound')) return { project, ids: [...ids] };
+  const p: Project = { ...project, tracks: clone(project.tracks), clips: clone(project.clips), transitions: clone(project.transitions) };
+  const open = (id: ID, depth: number): ID[] => (p.clips[id]?.type === 'compound' && depth < MAX_NESTING ? breakApart(p, id).flatMap((inner) => open(inner, depth + 1)) : [id]);
+  return { project: p, ids: ids.flatMap((id) => open(id, 0)) };
 }
 
 /**

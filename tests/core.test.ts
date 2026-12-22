@@ -5,6 +5,7 @@ import { evalKeyframes, propAt, withKeyframe, withoutKeyframe } from '@/core/key
 import {
   cleanupTransitions,
   createProject,
+  formatFromFootage,
   designSize,
   fillSlot,
   insertTemplateLayers,
@@ -191,6 +192,19 @@ describe('placeholders with motion', () => {
     expect(clip.keyframes!.scaleX![1].v).toBeCloseTo(clip.transform.scaleX * 1.1, 6);
     expect(clip.keyframes!.scaleY![1].v).toBeCloseTo(clip.transform.scaleY * 1.1, 6);
     expect(clip.transform.scaleX).toBeLessThan(1);
+  });
+});
+
+describe('project from footage', () => {
+  it('takes the size and frame rate of the video', () => {
+    expect(formatFromFootage({ width: 1080, height: 1920, fps: 59.9401 })).toEqual({ width: 1080, height: 1920, fps: 59.94 });
+    expect(formatFromFootage({ width: 1921, height: 1081, fps: 24 })).toEqual({ width: 1922, height: 1082, fps: 24 });
+  });
+  it('scales very large footage down and keeps the default rate for unusual ones', () => {
+    expect(formatFromFootage({ width: 7680, height: 4320, fps: 120 })).toEqual({ width: 3840, height: 2160, fps: null });
+  });
+  it('has nothing to say about sound', () => {
+    expect(formatFromFootage({ width: 0, height: 0, fps: 0 })).toBeNull();
   });
 });
 

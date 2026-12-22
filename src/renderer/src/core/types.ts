@@ -88,12 +88,17 @@ export type EaseId =
   | 'easeOutElastic'
   | 'easeOutBounce';
 
+/** Cubic Bézier easing x1, y1, x2, y2 between (0, 0) and (1, 1), like CSS `cubic-bezier()`. */
+export type EaseCurve = [number, number, number, number];
+
 export interface Keyframe {
   /** Seconds from the start of the clip. */
   t: number;
   v: number;
   /** Easing used from this keyframe to the next one. */
   ease: EaseId;
+  /** Easing drawn in the curve editor; used instead of `ease` (which older versions fall back to). */
+  curve?: EaseCurve;
 }
 
 export type KeyframeProp = 'x' | 'y' | 'scaleX' | 'scaleY' | 'rotation' | 'opacity' | 'volume';

@@ -63,7 +63,7 @@ function AudioPanel({ clip, ids }: { clip: Extract<Clip, { type: 'video' | 'audi
               defaultValue={1}
               disabled={clip.muted}
               onChange={(v) => editClips(ids, (c) => writeProp(c, 'volume', v))}
-              lead={<KeyframeButton clip={clip} ids={ids} props={['volume']} />}
+              keyframe={<KeyframeButton clip={clip} ids={ids} props={['volume']} />}
             />
             <Field label={t('Mute')}>
               <Toggle value={clip.muted} onChange={(v) => editMedia((c) => void (c.muted = v))} />

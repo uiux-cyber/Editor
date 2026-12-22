@@ -7,11 +7,13 @@
  * transaction is committed as a single history entry.
  */
 
+import { createCompound, deepClips, editInside, touchesFootageBelow } from "@/core/compound";
 import { makeAudio } from "@/core/factory";
 import {
   cloneClip,
   designSize,
   insertTemplateLayers,
+  nextTrackName,
   trackWithRoom,
 } from "@/core/project";
 import { snapToFrame } from "@/core/time";
@@ -29,7 +31,7 @@ import type { TemplateDef, TemplateMusic } from "@/library/types";
 import { api } from "@/platform/api";
 import type { FileInfo } from "@shared/ipc";
 import { serializeMotionFile } from "@shared/motion";
-import { getProject, updateProject, useProjectStore } from "@/store/project";
+import { getProject, getRootProject, updateProject, useProjectStore } from "@/store/project";
 import { toast, useUI } from "@/store/ui";
 import { t, tk } from "../i18n";
 import { newProject } from "../projectIO";
@@ -108,6 +110,29 @@ function addAssets(p: Project, assets: MediaAsset[]): void {
     if (!p.assets[a.id]) p.assets[a.id] = { ...a, addedAt: Date.now() };
 }
 
+/**
+ * Mutates. Turn freshly added template layers into one clip that is as long as the template: from
+ * `at`, lead-in included, to its end (sounds may outlast the pictures).
+ */
+function foldTemplate(p: Project, ids: ID[], tracksBefore: ReadonlySet<ID>, at: number, duration: number): ID | null {
+  const id = createCompound(p, ids);
+  const clip = id ? p.clips[id] : undefined;
+  if (clip?.type !== "compound") return null;
+  const lead = clip.start - at;
+  if (lead > 0) {
+    for (const c of Object.values(clip.sequence.clips)) c.start = snapToFrame(c.start + lead, p.settings.fps);
+    clip.start = at;
+    clip.duration += lead;
+  }
+  clip.duration = Math.max(clip.duration, snapToFrame(duration, p.settings.fps));
+  // The layers' own tracks are gone again: do not count them in the name of the one that is left.
+  const track = p.tracks.find((x) => x.id === clip.trackId);
+  if (track && !tracksBefore.has(track.id)) {
+    track.name = nextTrackName({ ...p, tracks: p.tracks.filter((x) => x.id !== track.id) }, "visual");
+  }
+  return id;
+}
+
 interface PendingSound {
   soundId: string;
   /** A template clip (relative timing) — or a music bed spanning the template. */
@@ -118,10 +143,13 @@ interface PendingSound {
 export interface ApplyOptions {
   /** Timeline time (default: the playhead). */
   time?: number;
+  /** Add it as one compound clip (default: the "one clip" switch of the Templates tab). */
+  oneClip?: boolean;
 }
 
 /**
- * Insert a template variation into the open project. Returns the ids of the visual layers
+ * Insert a template variation into the open project. Returns the ids of the visual layers, or of
+ * the one compound clip holding them
  * (sounds are added asynchronously into the same undo step); `done` resolves once everything,
  * sounds included, is in place.
  */
@@ -157,8 +185,13 @@ export function applyTemplateVariation(
   const transaction = pending.length > 0 || motionAssets.length > 0;
   // History labels stay English (tk marks them for the History panel, which translates them).
   if (transaction) store.begin(tk("Apply template"));
+  const wanted = opts.oneClip ?? useTemplates.getState().oneClip;
+  const oneClip = wanted && !touchesFootageBelow(layers, cw, ch);
+  if (wanted && !oneClip) toast("info", t("Added as layers"), t("This template changes the look of the footage below it, which one clip cannot do."));
+  let compound: ID | null = null;
   let ids: ID[] = [];
   let groupId: ID | undefined;
+  const tracksBefore = new Set(project.tracks.map((x) => x.id));
   updateProject(
     (p) => {
       addAssets(p, fileAssets);
@@ -167,6 +200,11 @@ export function applyTemplateVariation(
         ? insertTemplateLayers(p, layers, at, p.settings.fps)
         : [];
       groupId = ids.length ? p.clips[ids[0]]?.groupId : undefined;
+      if (!oneClip || !ids.length) return;
+      compound = foldTemplate(p, ids, tracksBefore, at, built.duration);
+      if (!compound) return;
+      p.clips[compound].name = built.def.name;
+      ids = [compound];
     },
     { label: tk("Apply template") },
   );
@@ -174,12 +212,19 @@ export function applyTemplateVariation(
   for (const a of motionAssets) void prepareAddedAsset(a);
   if (!transaction) return { ids, done: Promise.resolve(ids) };
 
+  // Another project may be opened while the sounds are still being made: they belong to this one.
+  const home = getRootProject().id;
+  const left = (): boolean => getRootProject().id !== home;
+  // …or the template may already be undone or deleted again.
+  const gone = (): boolean => left() || (ids.length > 0 && !deepClips(getRootProject()).some((c) => ids.includes(c.id)));
   const done = (async (): Promise<ID[]> => {
     const added: ID[] = [];
     try {
       await saveMotionLayers(motionAssets);
       for (const s of pending) {
+        if (gone()) return ids;
         const asset = await addSoundAsset(s.soundId);
+        if (gone()) return ids;
         updateProject((p) => {
           const a = p.assets[asset.id] ?? asset;
           const fps = p.settings.fps;
@@ -210,13 +255,23 @@ export function applyTemplateVariation(
             );
           }
           if (groupId) clip.groupId = groupId;
-          clip.trackId = trackWithRoom(
-            p,
-            "audio",
-            clip.start,
-            clip.duration,
-          ).id;
-          p.clips[clip.id] = clip;
+          const place = (into: Project): void => {
+            clip.trackId = trackWithRoom(
+              into,
+              "audio",
+              clip.start,
+              clip.duration,
+            ).id;
+            into.clips[clip.id] = clip;
+          };
+          const holder = compound ? p.clips[compound] : undefined;
+          if (holder?.type === "compound") {
+            // The sound goes inside the one clip, where the template's time starts at 0.
+            clip.start = Math.max(0, clip.start - at);
+            editInside(p, holder.id, place);
+            return;
+          }
+          place(p);
           added.push(clip.id);
         });
       }
@@ -227,7 +282,7 @@ export function applyTemplateVariation(
         (err as Error).message,
       );
     } finally {
-      useProjectStore.getState().commit();
+      if (!left()) useProjectStore.getState().commit();
     }
     if (added.length) {
       const sel = useUI.getState().selection;
@@ -266,9 +321,14 @@ export function applyBrandToSelection(): number {
   const { brand, brandSet } = useTemplates.getState();
   const ids = useUI.getState().selection;
   const project = getProject();
-  const targets = ids.filter(
-    (id) => project.clips[id] && isBrandStylable(project.clips[id]),
-  );
+  // Compound clips (templates added as one clip) are restyled inside.
+  const stylable = (p: Project): Clip[] =>
+    ids
+      .map((id) => p.clips[id])
+      .filter((c): c is Clip => !!c)
+      .flatMap((c) => (c.type === "compound" ? deepClips(c.sequence) : [c]))
+      .filter(isBrandStylable);
+  const targets = stylable(project);
   if (!brandSet) {
     toast(
       "info",
@@ -289,7 +349,7 @@ export function applyBrandToSelection(): number {
   updateProject(
     (p) => {
       changed = applyBrandStyle(
-        targets.map((id) => p.clips[id]),
+        stylable(p),
         brandPalette(brand),
         brandFontPair(brand),
       ).changed;

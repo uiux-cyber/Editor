@@ -26,7 +26,7 @@ function compute(): NonNullable<typeof cache> {
   const { overrides, version } = useKeymap.getState();
   if (!cache || cache.overrides !== overrides || cache.version !== version) {
     const bindings = resolveBindings(getCommands(), overrides);
-    cache = { overrides, version, bindings, index: indexBindings(bindings) };
+    cache = { overrides, version, bindings, index: indexBindings(bindings, overrides) };
   }
   return cache;
 }
@@ -40,9 +40,12 @@ export const bindingsFor = (id: string): string[] => compute().bindings.get(id) 
 /** Localised key-cap label (German keyboards say “Strg”, French “Maj”…). */
 export const keyLabel = (label: string): string => t(label, undefined, 'key');
 
+/** The command's first shortcut that runs it: not one the user gave to another command. */
+export const activeShortcut = (id: string): string | undefined => bindingsFor(id).find((s) => bindingIndex().get(s)?.includes(id));
+
 /** "Ctrl+K" for the command's first shortcut, or '' when it has none. */
 export function shortcutText(id: string): string {
-  const first = bindingsFor(id)[0];
+  const first = activeShortcut(id);
   return first ? shortcutLabel(first, keyLabel) : '';
 }
 

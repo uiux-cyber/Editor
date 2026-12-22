@@ -1,4 +1,4 @@
-import { Infinity as InfinityIcon, Shuffle, Sparkles } from 'lucide-react';
+import { Shuffle } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { designSize } from '@/core/project';
 import { MotionAnimation } from '@/engine/media/motion';
@@ -15,6 +15,7 @@ import { BrandToggle } from '../templates/gallery';
 import { useTemplates } from '../templates/store';
 import { startDrag } from '../dnd';
 import { Chips, SearchBox } from './common';
+import { loadSamples, samplePicture, samplesLoaded } from './samples';
 import '../motion/motion.css';
 
 export const MOTION_CATEGORY_LABELS: Record<MotionCategory, string> = {
@@ -43,7 +44,14 @@ function useMotionBrand(): MotionQuery['brand'] {
   return useMemo(() => (on ? motionBrand() : null), [on, revision, name]);
 }
 
-function paint(canvas: HTMLCanvasElement | null, backdrop: { bg: string; bg2: string } | null, src: CanvasImageSource | null): void {
+interface Backdrop {
+  bg: string;
+  bg2: string;
+  /** Overlays sit on footage: show them on a (dimmed) picture. */
+  picture?: HTMLCanvasElement | null;
+}
+
+function paint(canvas: HTMLCanvasElement | null, backdrop: Backdrop | null, src: CanvasImageSource | null): void {
   const g = canvas?.getContext('2d');
   if (!canvas || !g) return;
   const { width: w, height: h } = canvas;
@@ -54,6 +62,13 @@ function paint(canvas: HTMLCanvasElement | null, backdrop: { bg: string; bg2: st
     grad.addColorStop(1, backdrop.bg2);
     g.fillStyle = grad;
     g.fillRect(0, 0, w, h);
+    if (backdrop.picture) {
+      const p = backdrop.picture;
+      const k = Math.max(w / p.width, h / p.height);
+      g.drawImage(p, (w - p.width * k) / 2, (h - p.height * k) / 2, p.width * k, p.height * k);
+      g.fillStyle = 'rgba(8, 8, 10, 0.42)';
+      g.fillRect(0, 0, w, h);
+    }
   }
   if (src) g.drawImage(src, 0, 0, w, h);
 }
@@ -82,7 +97,10 @@ function MotionTile({ variation, brand, thumbW, thumbH, onShuffle }: TileProps):
     () => (preset && r ? { name: preset.name, width: thumbW, height: thumbH, duration: preset.duration, fps: 24, seed: r.seed, params: normalizeMotionParams(preset.params) } : null),
     [preset, r, thumbW, thumbH],
   );
-  const backdrop = preset && !preset.fullFrame ? backdropFor(lib, variation, brand) : null;
+  const plain = preset && !preset.fullFrame ? backdropFor(lib, variation, brand) : null;
+  const [pictures, setPictures] = useState(samplesLoaded);
+  useEffect(() => void (pictures || loadSamples().then(() => setPictures(true))), [pictures]);
+  const backdrop: Backdrop | null = plain && { ...plain, picture: plain.footage && pictures && preset ? samplePicture(lib.presets.indexOf(preset)) : null };
 
   // Render the poster once the tile comes near the screen; forget the request if it scrolls away.
   useEffect(() => {
@@ -118,7 +136,7 @@ function MotionTile({ variation, brand, thumbW, thumbH, onShuffle }: TileProps):
       anim.dispose();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hover, poster, preset, meta, r]);
+  }, [hover, poster, preset, meta, r, pictures]);
 
   if (!preset) return null;
   return (
@@ -200,9 +218,6 @@ export function MotionTab(): ReactNode {
     <div className="lib">
       <header className="lib__head">
         <h3>{t('Motion')}</h3>
-        <span className="badge badge--accent" title={t('{count} designs, each in endless colour, font and style versions as you scroll', { count: lib.presets.length })}>
-          <InfinityIcon size={12} style={{ marginRight: 4 }} /> {t('Endless')}
-        </span>
         <BrandToggle compact />
       </header>
       <div className="lib__search">
@@ -210,12 +225,6 @@ export function MotionTab(): ReactNode {
       </div>
       <Chips value={category} onChange={setCategory} options={[{ value: 'all' as const, label: t('All') }, ...categories.map((c) => ({ value: c, label: tMaybe(MOTION_CATEGORY_LABELS[c]) }))]} />
       <div className="lib__scroll">
-        {category === 'all' && !search && (
-          <p className="motion-intro">
-            <Sparkles size={14} />
-            <span>{t('Animated titles, lower thirds, charts and effects. Change their words, colours and fonts in the inspector, or ask Claude for any animation you can describe.')}</span>
-          </p>
-        )}
         {count === 0 ? (
           <div className="empty">
             <div className="empty__title">{t('No motion found')}</div>

@@ -138,6 +138,15 @@ describe('user templates', () => {
     expect(file.clips.filter((c) => c.type === 'shape' && c.shape.slot && c.name === 'Logo')).toHaveLength(1);
   });
 
+  it('keeps easing drawn in the graph editor', () => {
+    const { project, ids } = projectWithSelection();
+    const clip = ids.map((id) => project.clips[id]).find((c) => c.type !== 'audio')!;
+    clip.keyframes = { x: [{ t: 0, v: 0, ease: 'linear', curve: [0.1, 0.9, 0.2, 1.3] }, { t: 1, v: 50, ease: 'linear' }] };
+    const { file } = serializeSelection(project, ids, { ...saveOpts, embedMedia: true });
+    const parsed = parseUserTemplate(JSON.parse(JSON.stringify(file)), 'C:\\t');
+    expect(parsed.ok && parsed.value.file.clips.some((c) => c.keyframes?.x?.[0].curve?.[3] === 1.3)).toBe(true);
+  });
+
   it('round-trips through JSON and rebuilds for another aspect ratio', () => {
     const { project, ids } = projectWithSelection();
     const { file } = serializeSelection(project, ids, { ...saveOpts, embedMedia: true });

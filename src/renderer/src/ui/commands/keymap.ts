@@ -267,8 +267,12 @@ export function resolveBindings(commands: readonly BindableCommand[], overrides:
   return out;
 }
 
-/** shortcut → command ids using it (in command order). */
-export function indexBindings(bindings: Map<string, string[]>): Map<string, string[]> {
+/**
+ * shortcut → command ids using it (in command order). With the user's `overrides`, their own choice
+ * wins: a default shortcut (one a new version brought, say) never answers to keys they gave to
+ * another command.
+ */
+export function indexBindings(bindings: Map<string, string[]>, overrides: KeymapOverrides = {}): Map<string, string[]> {
   const index = new Map<string, string[]>();
   for (const [id, list] of bindings) {
     for (const s of list) {
@@ -277,6 +281,8 @@ export function indexBindings(bindings: Map<string, string[]>): Map<string, stri
       else index.set(s, [id]);
     }
   }
+  const chosen = (id: string): boolean => Array.isArray(overrides[id]);
+  for (const [s, ids] of index) if (ids.length > 1 && ids.some(chosen)) index.set(s, ids.filter(chosen));
   return index;
 }
 

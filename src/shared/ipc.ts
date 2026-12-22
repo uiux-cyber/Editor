@@ -68,7 +68,12 @@ export interface KinoraBridge {
   app: {
     info(): Promise<AppInfo>;
     getRecent(): Promise<RecentProject[]>;
-    addRecent(entry: RecentProject): Promise<void>;
+    /**
+     * Put a project first in the recent list. Without a thumbnail it keeps the one it had;
+     * resolves to its thumbnail, if it has one.
+     */
+    addRecent(entry: RecentProject): Promise<string | null>;
+    setRecentThumbnail(path: string, thumbnail: string): Promise<void>;
     removeRecent(path: string): Promise<void>;
     showItemInFolder(path: string): Promise<void>;
     openPath(path: string): Promise<void>;

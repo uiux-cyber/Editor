@@ -15,7 +15,7 @@ function expect(cond, message) {
 }
 
 const near = (a, b, tol = 0.05) => Math.abs(a - b) <= tol;
-const PPS = 60;
+const PPS = 52;
 
 export default async function editing(ctx) {
   const { win, shot, run, sleep, outDir } = ctx;

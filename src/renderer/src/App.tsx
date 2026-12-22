@@ -13,6 +13,7 @@ import { importFiles } from './ui/library/MediaTab';
 import { Preview } from './ui/preview/Preview';
 import { confirmDiscard, openProject, startDocumentSync } from './ui/projectIO';
 import { Home } from './ui/shell/Home';
+import { startFromMedia } from './ui/shell/startFromMedia';
 import { Modals } from './ui/shell/Modals';
 import { handleEditorKey } from './ui/shell/shortcuts';
 import { TitleBar } from './ui/shell/TitleBar';
@@ -25,11 +26,14 @@ import { t as tr, useT } from './ui/i18n';
 import { CommandPalette } from './ui/palette/CommandPalette';
 import { getSetting } from './ui/settings/store';
 import { trackPaneFocus } from './ui/shell/panes';
+import { initWorkspaces } from './ui/workspace/store';
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 function Editor(): ReactNode {
   const t = useT();
+  const libraryOpen = useUI((s) => s.libraryOpen);
+  const inspectorOpen = useUI((s) => s.inspectorOpen);
   const leftWidth = useUI((s) => s.leftWidth);
   const rightWidth = useUI((s) => s.rightWidth);
   const timelineHeight = useUI((s) => s.timelineHeight);
@@ -37,26 +41,35 @@ function Editor(): ReactNode {
   // Each panel is a focusable landmark (F6 / Shift+F6 cycle between them, see shell/panes.ts).
   return (
     <div className="editor">
-      <div className="editor__top">
-        <section className="editor__pane editor__pane--library" data-pane="library" tabIndex={-1} aria-label={t('Library')}>
-          <LibraryRail />
-          <div className="editor__library" style={{ width: leftWidth }}>
-            <LibraryPanel />
-          </div>
-        </section>
-        <Resizer axis="x" onDrag={(d) => set({ leftWidth: clamp(useUI.getState().leftWidth + d, 280, 560) })} />
-        <section className="editor__preview" data-pane="preview" tabIndex={-1} aria-label={t('Preview')}>
-          <Preview />
-        </section>
-        <Resizer axis="x" onDrag={(d) => set({ rightWidth: clamp(useUI.getState().rightWidth - d, 280, 480) })} />
-        <section className="editor__inspector" data-pane="inspector" tabIndex={-1} aria-label={t('Inspector')} style={{ width: rightWidth }}>
-          <Inspector />
+      {/* The rail runs the full height, so every tab is visible in the smallest window. */}
+      <LibraryRail />
+      <div className="editor__work">
+        <div className="editor__top">
+          {libraryOpen && (
+            <>
+              <section className="editor__library" data-pane="library" tabIndex={-1} aria-label={t('Library')} style={{ width: leftWidth }}>
+                <LibraryPanel />
+              </section>
+              <Resizer axis="x" onDrag={(d) => set({ leftWidth: clamp(useUI.getState().leftWidth + d, 280, 560) })} />
+            </>
+          )}
+          <section className="editor__preview" data-pane="preview" tabIndex={-1} aria-label={t('Preview')}>
+            <Preview />
+          </section>
+          {inspectorOpen && (
+            <>
+              <Resizer axis="x" onDrag={(d) => set({ rightWidth: clamp(useUI.getState().rightWidth - d, 280, 480) })} />
+              <section className="editor__inspector" data-pane="inspector" tabIndex={-1} aria-label={t('Inspector')} style={{ width: rightWidth }}>
+                <Inspector />
+              </section>
+            </>
+          )}
+        </div>
+        <Resizer axis="y" onDrag={(d) => set({ timelineHeight: clamp(useUI.getState().timelineHeight - d, 170, Math.max(200, window.innerHeight - 320)) })} />
+        <section className="editor__timeline" data-pane="timeline" tabIndex={-1} aria-label={t('Timeline')} style={{ height: timelineHeight }}>
+          <Timeline />
         </section>
       </div>
-      <Resizer axis="y" onDrag={(d) => set({ timelineHeight: clamp(useUI.getState().timelineHeight - d, 170, Math.max(200, window.innerHeight - 320)) })} />
-      <section className="editor__timeline" data-pane="timeline" tabIndex={-1} aria-label={t('Timeline')} style={{ height: timelineHeight }}>
-        <Timeline />
-      </section>
     </div>
   );
 }
@@ -71,6 +84,7 @@ export function App(): ReactNode {
   useEffect(() => {
     const stopSync = startDocumentSync();
     const stopUpdates = initUpdates();
+    const stopWorkspaces = initWorkspaces();
     const stopClaude = initClaude();
     const offClose = api.app.onCloseRequested(() => {
       void confirmDiscard().then((ok) => {
@@ -91,6 +105,7 @@ export function App(): ReactNode {
     return () => {
       stopSync();
       stopUpdates();
+      stopWorkspaces();
       stopClaude();
       offClose();
       offOpen();
@@ -143,13 +158,13 @@ export function App(): ReactNode {
         await openProject(project);
         return;
       }
-      if (useUI.getState().screen !== 'editor') {
-        useUI.getState().toast({ kind: 'info', message: tr('Create or open a project first'), detail: tr('Then drop your media into it.') });
-        return;
-      }
       const media = paths.filter((p) => MEDIA_EXTS.includes(extOf(p)));
       if (media.length === 0) {
         useUI.getState().toast({ kind: 'error', message: tr('Unsupported file type'), detail: tr('Kinora imports video, audio and image files.') });
+        return;
+      }
+      if (useUI.getState().screen !== 'editor') {
+        await startFromMedia(await api.fs.stat(media));
         return;
       }
       const onTimeline = !!(e.target as HTMLElement | null)?.closest?.('[data-timeline], [data-preview]');
@@ -185,7 +200,11 @@ export function App(): ReactNode {
           <div className="file-drop__card">
             <Upload size={26} />
             <strong>{t('Drop to import')}</strong>
-            <span>{t('Video, audio and images are added to your media. Drop on the timeline to place them right away.')}</span>
+            <span>
+              {screen === 'home'
+                ? t('Kinora starts a project in the size and frame rate of your video.')
+                : t('Video, audio and images are added to your media. Drop on the timeline to place them right away.')}
+            </span>
           </div>
         </div>
       )}

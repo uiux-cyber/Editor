@@ -76,7 +76,7 @@ export function TrimMonitor(): ReactNode {
   if (!view || !rect) return null;
   const aspect = settings.width / settings.height;
   return createPortal(
-    <div className={`trim-monitor trim-monitor--${view.mode}`} style={rect} data-trim-monitor={view.mode}>
+    <div className={`trim-monitor on-dark trim-monitor--${view.mode}`} style={rect} data-trim-monitor={view.mode}>
       <div className="trim-monitor__pair">
         <FramePane frame={view.left} aspect={aspect} token={tokenRef.current} />
         <FramePane frame={view.right} aspect={aspect} token={tokenRef.current} />

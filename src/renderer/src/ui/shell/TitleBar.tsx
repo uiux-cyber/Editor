@@ -1,4 +1,4 @@
-import { Download, Home as HomeIcon, Image as ImageIcon, Search, Settings } from 'lucide-react';
+import { Image as ImageIcon, Search, Settings, Upload } from 'lucide-react';
 import { useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { engine } from '@/engine/engine';
 import { updateProject, useProjectStore } from '@/store/project';
@@ -17,18 +17,12 @@ import { UpdateButton } from './UpdateButton';
 import { closeThumbnails, openThumbnails } from '../thumbnails/actions';
 import { thumbnailOfPath } from '@/core/thumbnails';
 import { ClaudeIndicator } from './Claude';
+import { WorkspaceMenu } from '../workspace/WorkspaceMenu';
 
 export function Logo({ size = 20 }: { size?: number }): ReactNode {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <defs>
-        <linearGradient id="kinora-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#a995ff" />
-          <stop offset="0.55" stopColor="#7c5cff" />
-          <stop offset="1" stopColor="#22d3ee" />
-        </linearGradient>
-      </defs>
-      <rect x="1" y="1" width="30" height="30" rx="9" fill="url(#kinora-g)" />
+      <rect x="1" y="1" width="30" height="30" rx="8" fill="var(--accent)" />
       <path d="M12 9.2v13.6a1 1 0 0 0 1.52.86l10.9-6.8a1 1 0 0 0 0-1.7l-10.9-6.82A1 1 0 0 0 12 9.2z" fill="#fff" />
       <rect x="7" y="9" width="2.6" height="14" rx="1.3" fill="#fff" opacity="0.72" />
     </svg>
@@ -128,11 +122,6 @@ export function TitleBar(): ReactNode {
           <Logo size={20} />
           {!editor && <span>Kinora</span>}
         </button>
-        {editor && (
-          <button type="button" className="icon-btn" title={t('Start screen')} aria-label={t('Start screen')} onClick={() => void closeProject()}>
-            <HomeIcon size={15} />
-          </button>
-        )}
         <MenuBar />
       </div>
 
@@ -174,6 +163,7 @@ export function TitleBar(): ReactNode {
         <ClaudeIndicator />
         {/* Export queue (ui/export): progress ring + popover; hidden while the queue is empty. */}
         <ExportQueueButton />
+        {editor && <WorkspaceMenu />}
         <button type="button" className="titlebar__search" onClick={() => openPalette()} title={withShortcut(t('Command palette'), 'view.palette')} aria-label={t('Command palette')} data-action="palette">
           <Search size={13} aria-hidden="true" />
           <span>{t('Search')}</span>
@@ -186,7 +176,7 @@ export function TitleBar(): ReactNode {
           // Thumbnails (ui/thumbnails): design the video's cover picture; again to go back to the video.
           <button
             type="button"
-            className={`btn btn--outline ${inThumb ? 'is-active' : ''}`}
+            className={`btn btn--ghost ${inThumb ? 'is-active' : ''}`}
             title={inThumb ? t('Back to the video timeline') : t('Design the video’s thumbnail (cover picture)')}
             aria-pressed={inThumb}
             data-action="thumbnail"
@@ -205,7 +195,7 @@ export function TitleBar(): ReactNode {
               useUI.getState().openModal('export');
             }}
           >
-            <Download size={14} /> {t('Export')}
+            <Upload size={13} /> {t('Export')}
           </button>
         )}
       </div>

@@ -24,7 +24,8 @@ export function Field({ label, children, title, labelWidth }: { label?: ReactNod
   return (
     <div className="field" title={title}>
       {label !== undefined && (
-        <div className="field__label truncate" style={labelWidth ? { width: labelWidth } : undefined}>
+        // Long names (in some languages) end in dots: the whole name shows on hover.
+        <div className="field__label truncate" style={labelWidth ? { width: labelWidth } : undefined} title={!title && typeof label === 'string' ? label : undefined}>
           {label}
         </div>
       )}
@@ -217,13 +218,15 @@ export function SliderField({
   scale = 1,
   suffix,
   lead,
+  keyframe,
   disabled,
-}: SliderProps & { label: ReactNode; precision?: number; scale?: number; suffix?: string; lead?: ReactNode }): ReactNode {
+}: SliderProps & { label: ReactNode; precision?: number; scale?: number; suffix?: string; lead?: ReactNode; keyframe?: ReactNode }): ReactNode {
   return (
     <Field label={label}>
       {lead}
       <Slider value={value} onChange={onChange} min={min} max={max} step={step} defaultValue={defaultValue} bipolar={bipolar} disabled={disabled} />
-      <NumberInput value={value} onChange={onChange} min={min} max={max} step={(step ?? 0.01) * scale} precision={precision} scale={scale} suffix={suffix} disabled={disabled} style={{ flex: 'none', width: 58 }} />
+      <NumberInput value={value} onChange={onChange} min={min} max={max} step={(step ?? 0.01) * scale} precision={precision} scale={scale} suffix={suffix} disabled={disabled} style={{ flex: 'none', width: 56 }} />
+      <span className="field__kf">{keyframe}</span>
     </Field>
   );
 }

@@ -3,7 +3,7 @@
  * behaviour (placement rules, undo steps, selection) is identical everywhere.
  */
 
-import { uid, makeAdjustment, makeAudio, makeEffect, makeGenerator, makeImage, makeShape, makeSticker, makeText, makeVideo, linear } from '@/core/factory';
+import { uid, makeAdjustment, makeAudio, makeEffect, makeGenerator, makeImage, makeShape, makeSticker, makeText, makeVideo } from '@/core/factory';
 import { groupClips, insertOnMain, linkClips, splitClipsAt, ungroupClips, unlinkClips } from '@/core/editing';
 import {
   addTrack,
@@ -25,11 +25,13 @@ import {
   projectDuration,
   pruneEmptyTracks,
   removeClips,
+  replaceMedia,
   rippleDelete,
   setTransition,
   trackWithRoom,
 } from '@/core/project';
 import { defaultAnimationClipDuration } from '@/core/animTiming';
+import { editInside, slotForDrop } from '@/core/compound';
 import { clipEnd, snapToFrame } from '@/core/time';
 import { retimeClip } from '@/core/timemap';
 import type { Clip, ID, MediaAsset, Project, ShapeKind, Track, VisualClip } from '@/core/types';
@@ -38,7 +40,7 @@ import { addSoundAsset } from '@/engine/media/assets';
 import { stickerAspect } from '@/engine/sources/sticker';
 import { getEffect, getFilter, getGenerator, getSticker, getTemplate, getTextPreset, getTransition } from '@/library';
 import type { TemplateVariation } from '@/library/templateEngine';
-import { getProject, updateProject, useProjectStore } from '@/store/project';
+import { getProject, getRootProject, updateProject, useProjectStore } from '@/store/project';
 import { toast, useUI } from '@/store/ui';
 import { t } from './i18n';
 import { TRACK_SIZES, clampTrackHeight, type TrackSize } from './timeline/geometry';
@@ -220,7 +222,7 @@ export function addShape(kind: ShapeKind, where: Placement = {}): ID[] {
       duration: DEFAULT_STILL_DURATION,
       width: wide ? 520 : 360,
       height: kind === 'line' ? 12 : wide ? 160 : 360,
-      fill: linear(135, '#7c5cff', '#22d3ee'),
+      fill: { type: 'solid', color: '#ffffff' },
       radius: kind === 'rect' || kind === 'frame' ? 28 : 0,
     });
     return place(p, clip, where, 'overlay');
@@ -256,7 +258,10 @@ export function addAdjustment(where: Placement = {}, init?: { effectId?: string;
 
 export async function addSound(soundId: string, where: Placement = {}): Promise<ID[]> {
   try {
+    const home = getRootProject().id;
     const asset = await addSoundAsset(soundId);
+    // Another project was opened while the sound was being made.
+    if (getRootProject().id !== home) return [];
     return commitNew((p) => place(p, makeAudio(p.assets[asset.id] ?? asset), where, 'audio'), 'Add sound');
   } catch (err) {
     toast('error', t('Could not add the sound'), (err as Error).message);
@@ -285,6 +290,17 @@ export function fillSlotWith(slotId: ID, asset: MediaAsset): void {
     { label: 'Fill placeholder' },
   );
   if (newId) useUI.getState().select([newId]);
+}
+
+/** The empty placeholder of a one-clip template that a dropped picture would fill. */
+export function innerSlot(clip: Clip | null | undefined, asset: MediaAsset | undefined, time?: number, point?: { x: number; y: number }): ID | null {
+  return clip?.type === 'compound' && asset && asset.kind !== 'audio' ? slotForDrop(clip, time, point) : null;
+}
+
+/** Fill a placeholder, or swap the picture, inside a compound clip. The compound stays selected. */
+export function setInnerMedia(compoundId: ID, innerId: ID, asset: MediaAsset): void {
+  updateProject((p) => void editInside(p, compoundId, (inside) => (inside.clips[innerId]?.type === 'shape' ? fillSlot(inside, innerId, asset) : replaceMedia(inside, innerId, asset))), { label: 'Fill placeholder' });
+  useUI.getState().select([compoundId]);
 }
 
 // ---------------------------------------------------------------------------------------------

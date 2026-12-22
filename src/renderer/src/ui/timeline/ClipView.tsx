@@ -8,7 +8,8 @@ import { getSticker } from '@/library';
 import { useT } from '../i18n';
 import { onAnimationFrames, paintAnimationStrip } from '../library/animatedThumb';
 import { CompoundMini, RampOverlay, TimeTags } from '../time/ClipDecor';
-import { LEFT_PAD } from './geometry';
+import { cachedThemeColor, useResolvedTheme } from '../theme';
+import { LEFT_PAD, clipBarHeight } from './geometry';
 import { GroupBadgeIcon } from './icons';
 
 const ICONS: Record<Clip['type'], ReactNode> = {
@@ -53,6 +54,7 @@ const ClipCanvas = memo(function ClipCanvas({ clip, asset, pps, viewLeft, viewWi
   const mapKey = timed ? `${timed.trimIn}|${timed.speed}|${timed.duration}|${timed.reverse ? 1 : 0}|${timed.freeze ? 1 : 0}|${timed.speedRamp ? JSON.stringify(timed.speedRamp) : ''}` : '';
   const muted = (clip.type === 'video' || clip.type === 'audio') && clip.muted;
 
+  const theme = useResolvedTheme(); // the waveform is drawn in theme colours
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas || width <= 0 || !asset) return;
@@ -87,6 +89,9 @@ const ClipCanvas = memo(function ClipCanvas({ clip, asset, pps, viewLeft, viewWi
             const time = timed ? sourceTimeAt(timed, x / pps) : 0;
             const frame = filmFrameAt(strip, time);
             if (frame) ctx.drawImage(frame as CanvasImageSource, x - from, 0, tileW, filmH);
+            // A hairline between frames, like the frame lines of film.
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+            if (i > first) ctx.fillRect(x - from, 0, 1, filmH);
           }
         }
       } else if (clip.type === 'image' && asset.kind === 'animation' && asset.format !== 'motion' && filmH > 4) {
@@ -111,7 +116,9 @@ const ClipCanvas = memo(function ClipCanvas({ clip, asset, pps, viewLeft, viewWi
             ctx.fillStyle = 'rgba(8, 10, 14, 0.62)';
             ctx.fillRect(0, top, width, waveH);
           }
-          ctx.fillStyle = muted ? 'rgba(255,255,255,0.25)' : clip.type === 'audio' ? 'rgba(255,255,255,0.82)' : 'rgba(255,255,255,0.7)';
+          // The wave takes the clip's own colour, leaned towards the ink of the theme.
+          const tone = `color-mix(in srgb, ${cachedThemeColor('--clip-audio', '#38a08a')}, ${cachedThemeColor('--clip-wave-ink', '#fff')} ${cachedThemeColor('--clip-wave', '50%')})`;
+          ctx.fillStyle = muted ? 'rgba(140,140,148,0.45)' : clip.type === 'audio' ? tone : 'rgba(255,255,255,0.72)';
           const mid = top + waveH / 2;
           const half = waveH / 2 - 1;
           ctx.beginPath();
@@ -155,7 +162,7 @@ const ClipCanvas = memo(function ClipCanvas({ clip, asset, pps, viewLeft, viewWi
       cancelAnimationFrame(raf);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [asset, clip.type, clip.id, from, width, height, pps, mapKey, muted, thumb]);
+  }, [asset, clip.type, clip.id, from, width, height, pps, mapKey, muted, thumb, theme]);
 
   if (width <= 0 || !asset) return null;
   return <canvas ref={ref} className="clip__canvas" style={{ left: from, width, height }} />;
@@ -194,6 +201,9 @@ export const ClipView = memo(function ClipView({ clip, asset, pps, viewLeft, vie
   const slot = clip.type === 'shape' && clip.shape.slot;
   const inner = height - 2;
   const compact = width < 46;
+  // Pictures and sound: a colour bar with the name, then the filmstrip / waveform under it.
+  const media = clip.type === 'video' || clip.type === 'image' || clip.type === 'audio';
+  const bar = media ? clipBarHeight(height) : 0;
   // Keep the label readable when the clip starts off-screen to the left.
   const labelShift = Math.max(0, Math.min(width - 60, viewLeft - left));
   const frozen = clip.type === 'video' && !!clip.freeze;
@@ -203,11 +213,12 @@ export const ClipView = memo(function ClipView({ clip, asset, pps, viewLeft, vie
 
   return (
     <div
-      className={`clip clip--${clip.type} ${selected ? 'is-selected' : ''} ${missing ? 'is-missing' : ''} ${locked ? 'is-locked' : ''} ${dimmed ? 'is-dimmed' : ''} ${dropTarget ? 'is-drop' : ''} ${slot ? 'is-slot' : ''} ${groupColor ? 'is-grouped' : ''} ${linked ? 'is-linked' : ''} ${frozen ? 'is-freeze' : ''}`}
-      style={groupColor ? { left, width, height, ['--group' as string]: groupColor } : { left, width, height }}
+      className={`clip clip--${clip.type} ${selected ? 'is-selected' : ''} ${missing ? 'is-missing' : ''} ${locked ? 'is-locked' : ''} ${dimmed ? 'is-dimmed' : ''} ${dropTarget ? 'is-drop' : ''} ${slot ? 'is-slot' : ''} ${groupColor ? 'is-grouped' : ''} ${linked ? 'is-linked' : ''} ${frozen ? 'is-freeze' : ''} ${bar ? 'has-bar' : ''}`}
+      style={{ left, width, height, ['--bar' as string]: `${bar}px`, ...(groupColor ? { ['--group' as string]: groupColor } : {}) }}
       data-clip={clip.id}
     >
-      {(clip.type === 'video' || clip.type === 'image' || clip.type === 'audio') && <ClipCanvas clip={clip} asset={asset} pps={pps} viewLeft={viewLeft} viewWidth={viewWidth} height={inner} thumb={thumb} />}
+      {(clip.type === 'video' || clip.type === 'image' || clip.type === 'audio') && <ClipCanvas clip={clip} asset={asset} pps={pps} viewLeft={viewLeft} viewWidth={viewWidth} height={inner - bar} thumb={thumb} />}
+      {bar > 0 && <span className="clip__bar" />}
       {clip.type === 'compound' && <CompoundMini clip={clip} pps={pps} from={visFrom} to={visTo} height={inner} />}
       <RampOverlay clip={clip} pps={pps} from={visFrom} to={visTo} height={inner} />
       {groupColor && <span className="clip__group" />}

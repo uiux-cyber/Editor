@@ -24,7 +24,7 @@ const AnimTile = memo(function AnimTile({ id, name, kind, duration, target, acti
       target === 'letters'
         ? makeText('Kinora', { duration: total, textAnim: anim, style: { fontFamily: 'Montserrat', fontWeight: 800, fontSize: 300, fill: linear(20, '#b9a8ff', '#22d3ee') } })
         : makeShape('rect', { duration: total, width: 760, height: 430, radius: 56, fill: linear(135, '#9d85ff', '#22d3ee'), anim });
-    const project = projectFromLayers([layer], W, H, '#14161c');
+    const project = projectFromLayers([layer], W, H, '#161617');
     const poster = kind === 'in' ? duration * 0.55 : kind === 'out' ? 0.9 + duration * 0.45 : duration * 0.25;
     return { project, poster, from: 0, to: total };
   }, [id, kind, duration, target]);

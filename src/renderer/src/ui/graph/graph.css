@@ -1,0 +1,227 @@
+/* Curve editor (GraphEditor.tsx): lies over the tracks. */
+
+.tl-main {
+  position: relative;
+}
+.graph {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  background: var(--tl-bed);
+}
+.graph > .empty {
+  flex: 1;
+  align-self: center;
+}
+
+/* ---- Properties --------------------------------------------------------------------------- */
+
+.graph__side {
+  flex: none;
+  width: 226px;
+  overflow-y: auto;
+  background: var(--bg-1);
+  border-right: 1px solid var(--ruler-line);
+}
+.graph__side header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  height: 34px;
+  padding: 0 6px 0 12px;
+  color: var(--text-0);
+  font-size: 12px;
+}
+.graph__side header strong {
+  font-weight: 560;
+}
+.graph__row {
+  display: flex;
+  align-items: center;
+  height: 27px;
+  padding-right: 8px;
+  border-radius: 0;
+}
+.graph__row:hover {
+  background: var(--bg-2);
+}
+.graph__row.is-active {
+  background: var(--bg-3);
+}
+.graph__pick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 6px 0 12px;
+  color: var(--text-2);
+  font-size: 12px;
+  text-align: left;
+}
+.graph__pick i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  opacity: 0.35;
+}
+.graph__row.is-animated .graph__pick,
+.graph__row.is-active .graph__pick {
+  color: var(--text-0);
+}
+.graph__row.is-animated .graph__pick i {
+  opacity: 1;
+}
+.graph__pick .truncate {
+  flex: 1;
+}
+.graph__pick .mono {
+  color: var(--text-2);
+  font-size: 11.5px;
+}
+.graph__row .kf {
+  flex: none;
+  justify-content: flex-end;
+  width: 46px;
+}
+
+/* ---- Graph -------------------------------------------------------------------------------- */
+
+.graph__graph {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.graph__bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 8px;
+  background: var(--bg-1);
+}
+.graph__eases {
+  display: flex;
+  gap: 2px;
+}
+.graph__bar .icon-btn {
+  width: 28px;
+  height: 26px;
+}
+.graph__fields {
+  display: flex;
+  gap: 6px;
+  width: 208px;
+}
+.graph__canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.graph__canvas svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  outline: none;
+  touch-action: none;
+  user-select: none;
+}
+.graph__canvas svg:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--line-3);
+}
+.graph__grid rect {
+  fill: var(--ruler-bg);
+}
+.graph__grid line {
+  stroke: var(--line);
+  shape-rendering: crispEdges;
+}
+.graph__grid text {
+  fill: var(--ruler-text);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.graph__outside {
+  fill: var(--ruler-shade);
+}
+.graph__speed {
+  opacity: 0.16;
+}
+.graph__flat {
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-dasharray: 3 4;
+  opacity: 0.5;
+}
+.graph__line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+}
+.graph__line.is-picked {
+  stroke-width: 2.75;
+}
+.graph__hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: stroke;
+}
+.graph__grab {
+  fill: transparent;
+  cursor: grab;
+}
+.graph__grab:active {
+  cursor: grabbing;
+}
+.graph__key path {
+  fill: var(--tl-bed);
+  stroke: currentColor;
+  stroke-width: 1.75;
+}
+.graph__key .graph__grab:hover + path {
+  fill: currentColor;
+}
+.graph__key.is-selected path {
+  fill: var(--clip-select);
+  stroke: var(--clip-select);
+}
+.graph__handle line {
+  stroke: var(--text-2);
+  stroke-width: 1;
+}
+.graph__handle circle:not(.graph__grab) {
+  fill: var(--tl-bed);
+  stroke: var(--text-0);
+  stroke-width: 1.5;
+}
+.graph__handle .graph__grab:hover + circle {
+  fill: var(--text-0);
+}
+.graph__playhead path {
+  fill: var(--playhead);
+}
+.graph__playhead line {
+  stroke: var(--playhead);
+}
+.graph__playhead circle {
+  fill: var(--tl-bed);
+  stroke-width: 2;
+}
+.graph__hint {
+  position: absolute;
+  right: 0;
+  bottom: 14px;
+  left: 0;
+  color: var(--text-2);
+  font-size: 12px;
+  text-align: center;
+  pointer-events: none;
+}

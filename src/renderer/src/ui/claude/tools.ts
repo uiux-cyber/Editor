@@ -415,7 +415,7 @@ async function addItemTool(args: Args): Promise<ToolResult> {
         const def = getTemplate(need('templates'));
         if (!def) throw new ToolError(`No template "${id}". Use search_library with kind "templates".`);
         const v = variationFor(def, Math.max(0, Math.round(num(args, 'variant') ?? 0)), bool(args, 'use_brand') === true);
-        ids = await applyTemplateVariation(v, { time: where.time }).done;
+        ids = await applyTemplateVariation(v, { time: where.time, oneClip: false }).done;
         break;
       }
       case 'motion': {
@@ -589,31 +589,13 @@ function setPlayheadTool(args: Args): ToolResult {
 
 // ---- frames -----------------------------------------------------------------------------------
 
-/** Wait until the preview stops redrawing (new video frames decoded), at most `max` ms. */
-function settle(max = 2500, quiet = 250): Promise<void> {
-  return new Promise((resolve) => {
-    let quietTimer = setTimeout(done, quiet);
-    const hardTimer = setTimeout(done, max);
-    const off = engine.onRendered(() => {
-      clearTimeout(quietTimer);
-      quietTimer = setTimeout(done, quiet);
-    });
-    function done(): void {
-      clearTimeout(quietTimer);
-      clearTimeout(hardTimer);
-      off();
-      resolve();
-    }
-  });
-}
-
 async function captureFrameTool(args: Args): Promise<ToolResult> {
   requireEditor();
   const time = num(args, 'time');
   if (time !== undefined) {
     engine.seek(Math.max(0, Math.min(time, projectDuration(getProject()))));
   }
-  await settle();
+  await engine.settled();
   const blob = await engine.snapshot();
   if (!blob) throw new ToolError('The preview is not available right now.');
   const bitmap = await createImageBitmap(blob);

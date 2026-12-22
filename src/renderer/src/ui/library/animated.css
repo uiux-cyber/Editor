@@ -11,17 +11,13 @@
   height: 16px;
   padding: 0 5px;
   border-radius: 4px;
-  background: linear-gradient(135deg, var(--accent), var(--pink));
+  background: rgba(10, 10, 12, 0.72);
   color: #fff;
-  font-size: 9.5px;
-  font-weight: 750;
-  letter-spacing: 0.06em;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  font-size: 9px;
+  font-weight: 620;
+  letter-spacing: 0.04em;
   pointer-events: none;
   z-index: 1;
-}
-.media-tile__badge--lottie {
-  background: linear-gradient(135deg, #00c1a2, var(--cyan));
 }
 .media-tile__anim {
   position: absolute;

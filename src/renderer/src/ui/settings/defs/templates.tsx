@@ -9,7 +9,7 @@ import { api } from '@/platform/api';
 import { Toggle } from '../../common/controls';
 import { BrandKitPanel } from '../../templates/BrandKit';
 import { PacksPanel } from '../../templates/Packs';
-import { bootTemplates, setIncludeMusic, setUseBrand, useTemplates } from '../../templates/store';
+import { bootTemplates, setIncludeMusic, setOneClip, setUseBrand, useTemplates } from '../../templates/store';
 import { openTemplatesWindow } from '../../templates/windows';
 import type { SettingsSectionDef } from '../index';
 
@@ -22,6 +22,7 @@ function TemplatesSettings(): ReactNode {
   const useBrand = useTemplates((s) => s.useBrand);
   const brandSet = useTemplates((s) => s.brandSet);
   const includeMusic = useTemplates((s) => s.includeMusic);
+  const oneClip = useTemplates((s) => s.oneClip);
   const templates = useTemplates((s) => s.templates);
   return (
     <div className="settings-templates" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -32,6 +33,10 @@ function TemplatesSettings(): ReactNode {
       <label className="tpl-toggle" style={{ alignSelf: 'flex-start' }}>
         <Toggle value={includeMusic} onChange={setIncludeMusic} />
         <span>Include music when applying a template that has some</span>
+      </label>
+      <label className="tpl-toggle" style={{ alignSelf: 'flex-start' }}>
+        <Toggle value={oneClip} onChange={setOneClip} />
+        <span>Add templates as one clip</span>
       </label>
       <div>
         <h4 style={{ margin: '6px 0 8px', color: 'var(--text-0)', fontSize: 12 }}>My templates ({templates.length})</h4>

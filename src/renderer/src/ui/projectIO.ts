@@ -39,16 +39,51 @@ async function captureThumbnail(): Promise<string | undefined> {
   }
 }
 
-async function remember(path: string, project: Project): Promise<void> {
-  await api.app.addRecent({
-    path,
-    name: project.name,
-    openedAt: Date.now(),
-    width: project.settings.width,
-    height: project.settings.height,
-    duration: projectDuration(project),
-    thumbnail: await captureThumbnail(),
-  });
+/** True for a black picture: Kinora 1.x left those behind when a project was opened from Home. */
+async function isBlack(picture: string): Promise<boolean> {
+  const img = new Image();
+  img.src = picture;
+  await img.decode();
+  const g = new OffscreenCanvas(24, 24).getContext('2d')!;
+  g.drawImage(img, 0, 0, 24, 24);
+  return g.getImageData(0, 0, 24, 24).data.every((v, i) => i % 4 === 3 || v < 10);
+}
+
+/** Sent when the list of recent projects has a new or updated entry. */
+export const RECENT_CHANGED = 'kinora:recent-projects';
+
+/**
+ * Put a project on the recent list. It is there once this resolves, because Kinora may close
+ * right after saving; its picture takes a moment longer and follows. A project that was only
+ * opened keeps the picture made when it was saved.
+ */
+async function remember(path: string, project: Project, saved: boolean): Promise<void> {
+  const changed = (): void => void window.dispatchEvent(new Event(RECENT_CHANGED));
+  let kept: string | null;
+  try {
+    kept = await api.app.addRecent({
+      path,
+      name: project.name,
+      openedAt: Date.now(),
+      width: project.settings.width,
+      height: project.settings.height,
+      duration: projectDuration(project),
+    });
+    changed();
+  } catch (err) {
+    console.warn('[projects] could not update the recent list', err);
+    return;
+  }
+  if (!saved && kept && !(await isBlack(kept).catch(() => false))) return;
+  void (async () => {
+    // The media of a project that was just opened is still loading.
+    if (!saved) await engine.settled(8000, 1000);
+    const thumbnail = await captureThumbnail();
+    // Once another project is open, the picture would be of that one.
+    if (!thumbnail || useProjectStore.getState().root.id !== project.id) return;
+    await api.app.setRecentThumbnail(path, thumbnail).catch(() => undefined);
+    changed();
+  })();
 }
 
 /**
@@ -83,7 +118,8 @@ async function load(project: Project, path: string | null, saved: boolean): Prom
       detail: t('Right-click the file in the Media tab and choose Relink to point Kinora at its new location.'),
       timeout: 12000,
     });
-    useUI.getState().setLibraryTab('media');
+    // Not setLibraryTab: a workspace without the library stays that way.
+    useUI.getState().set({ libraryTab: 'media' });
   }
 }
 
@@ -114,7 +150,7 @@ export async function openProject(path?: string, opts: { force?: boolean } = {})
     // Media inside the project's folder is stored relative to the project file.
     const project = parseProjectFile(await api.fs.readProject(target), { projectPath: target });
     await load(project, target, true);
-    void remember(target, project);
+    void remember(target, project, false);
     return true;
   } catch (err) {
     toast('error', t('Could not open the project'), (err as Error).message);
@@ -144,7 +180,7 @@ export async function saveProject(saveAs = false, targetPath?: string): Promise<
     await api.fs.writeProject(path, serializeProject(project, { projectPath: path }));
     useProjectStore.getState().markSaved(path);
     await api.autosave.remove(project.id).catch(() => undefined);
-    void remember(path, project);
+    await remember(path, project, true);
     toast('success', t('Project saved'));
     return true;
   } catch (err) {

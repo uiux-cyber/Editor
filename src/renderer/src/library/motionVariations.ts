@@ -233,8 +233,8 @@ export function resolveVariation(lib: MotionLibrary, v: MotionVariation, brand?:
 }
 
 /** Colours to draw a library tile's backdrop with (transparent clips need something behind them). */
-export function backdropFor(lib: MotionLibrary, v: MotionVariation, brand?: MotionQuery['brand']): { bg: string; bg2: string } {
+export function backdropFor(lib: MotionLibrary, v: MotionVariation, brand?: MotionQuery['brand']): { bg: string; bg2: string; footage?: boolean } {
   const theme = variationTheme(lib, v, brand);
   if (theme) return { bg: theme.palette.bg, bg2: theme.palette.bg2 };
-  return { bg: '#14161d', bg2: '#262a36' };
+  return { bg: '#17171a', bg2: '#2a2a2e', footage: true };
 }

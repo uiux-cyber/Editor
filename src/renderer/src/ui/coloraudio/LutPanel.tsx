@@ -128,7 +128,7 @@ function LutTile({ info, active, onPick, onRename, owner }: { info: LutInfo | nu
     >
       <span className="lut-tile__img">
         {url ? <img src={url} alt="" draggable={false} /> : <span className={`lut-tile__ph ${status === 'error' ? 'is-error' : ''}`} />}
-        {!info && <span className="lut-tile__none">{tr('None')}</span>}
+        {!info && <span className="lut-tile__none on-dark">{tr('None')}</span>}
       </span>
       <span className="lut-tile__name truncate">{info ? info.name : tr('None')}</span>
     </button>

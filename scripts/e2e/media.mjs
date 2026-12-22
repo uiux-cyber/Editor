@@ -102,6 +102,56 @@ export default async function media(ctx) {
   await exportFile(clip1440, { quality: 'high', audio: true, end: 6 });
   expect(existsSync(clip1440), 'rendered a 2560×1440 test clip with the app exporter');
 
+  // =============================================================================================
+  // Home: start from footage, then the project in the list
+  // =============================================================================================
+  console.log('\n— Start from footage');
+  const goHome = () =>
+    run(() => {
+      const k = window.__kinora;
+      k.useProjectStore.getState().markSaved(null);
+      k.useUI.getState().set({ screen: 'home' });
+    }).then(() => win.waitForSelector('.home'));
+  await goHome();
+  const started = await run(async (file) => {
+    const k = window.__kinora;
+    await k.startFromMedia(await window.kinora.fs.stat([file]));
+    const { settings, clips } = k.useProjectStore.getState().project;
+    return { size: `${settings.width}x${settings.height}@${settings.fps}`, clips: Object.values(clips).map((c) => ({ start: c.start, duration: c.duration })) };
+  }, clip1440);
+  expect(started.size === '2560x1440@30', `the project takes the format of the footage (${started.size})`);
+  expect(started.clips.length === 1 && started.clips[0].start === 0 && Math.abs(started.clips[0].duration - 6) < 0.1, 'the footage is on the timeline');
+  const homeProject = path.join(outDir, 'Footage start.kinora');
+  await run((file) => window.__kinora.projectIO.saveProject(false, file), homeProject);
+  await goHome();
+  const card = win.locator('.recent-card', { hasText: 'Footage start' });
+  await card.waitFor({ timeout: 10000 });
+  await card.click();
+  await win.waitForSelector('.timeline');
+  expect(await run(() => Object.keys(window.__kinora.useProjectStore.getState().project.clips).length === 1), 'a project card opens the project');
+  await goHome();
+  await card.hover();
+  await card.locator('.recent-card__more').click();
+  await win.locator('.menu__item', { hasText: 'Remove from this list' }).click();
+  await card.waitFor({ state: 'detached', timeout: 5000 });
+  expect(existsSync(homeProject), 'removing a project from the list keeps its file');
+
+  const late = await run(async (file) => {
+    const k = window.__kinora;
+    const root = () => k.useProjectStore.getState().root;
+    const before = root().id;
+    let done = false;
+    const importing = k.startFromMedia(await window.kinora.fs.stat([file])).then(() => (done = true));
+    while (root().id === before) await new Promise((r) => setTimeout(r, 1));
+    await k.projectIO.newProject({ name: 'Another', width: 1080, height: 1080, fps: 25 });
+    const running = !done;
+    await importing;
+    const { name, settings, clips, assets } = root();
+    return { running, project: `${name} ${settings.width}x${settings.height}@${settings.fps}`, clips: Object.keys(clips).length, media: Object.keys(assets).length };
+  }, clip1440);
+  expect(late.running, 'another project was opened while the footage was still being read');
+  expect(late.project === 'Another 1080x1080@25' && late.clips === 0 && late.media === 0, `the footage does not end up in that other project (${JSON.stringify(late)})`);
+
   await newProject({ name: 'Proxies', width: 2560, height: 1440, fps: 30 });
   await run(() => window.__kinora.useUI.getState().setLibraryTab('media'));
   const [src] = await importUi([clip1440]);

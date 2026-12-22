@@ -4,7 +4,7 @@ import { STICKERS } from '@/library';
 import type { CanvasStickerDef, StickerCategory, StickerDef } from '@/library/types';
 import { addSticker } from '../actions';
 import { startDrag } from '../dnd';
-import { formatNumber, useT } from '../i18n';
+import { useT } from '../i18n';
 import { Chips, SearchBox, labelOf, unique, useIncremental } from './common';
 
 /** Canvas sticker tile: static poster, plays while hovered. */
@@ -111,7 +111,6 @@ export function StickersTab(): ReactNode {
     <div className="lib">
       <header className="lib__head">
         <h3>{t('Stickers')}</h3>
-        <span className="badge">{formatNumber(STICKERS.length)}</span>
       </header>
       <div className="lib__search">
         <SearchBox value={search} onChange={setSearch} placeholder={t('Search stickers & emoji')} />

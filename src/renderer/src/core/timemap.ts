@@ -326,7 +326,8 @@ export function shiftRamp(frames: Keyframe[], cut: number): Keyframe[] {
   if (Math.abs(cut) < 1e-9) return frames.map((k) => ({ ...k }));
   if (cut < 0) return frames.map((k) => ({ ...k, t: k.t - cut }));
   const { right } = splitKeyframes(frames, cut, frames[0].v);
-  if (right.length) return right;
+  // Speed ramps use the named easings only (their integrals are exact).
+  if (right.length) return right.map(({ t, v, ease }) => ({ t, v, ease }));
   // Every keyframe was before the cut: the held last value applies.
   return [{ t: 0, v: frames[frames.length - 1].v, ease: 'linear' }];
 }

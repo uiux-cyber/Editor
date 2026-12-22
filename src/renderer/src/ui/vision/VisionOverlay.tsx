@@ -45,7 +45,7 @@ function DrawLayer({ stageW, stageH, k }: Props): ReactNode {
   const inBox = (p: { x: number; y: number }, b: DesignBox | null): boolean => !!b && Math.abs(p.x - b.cx) < b.w / 2 && Math.abs(p.y - b.cy) < b.h / 2;
   return (
     <div
-      className="vision-draw"
+      className="vision-draw on-dark"
       data-vision-draw
       onPointerDown={(e) => {
         if (e.button !== 0) return;
@@ -81,7 +81,7 @@ function TrackBoxView({ stageW, stageH, k }: Props): ReactNode {
   const b = draw.box;
   return (
     <div
-      className={`vision-box ${draw.active ? 'is-drawing' : ''}`}
+      className={`vision-box on-dark ${draw.active ? 'is-drawing' : ''}`}
       data-vision-box
       style={{ left: stageW / 2 + (b.cx - b.w / 2) * k, top: stageH / 2 + (b.cy - b.h / 2) * k, width: b.w * k, height: b.h * k }}
     >
@@ -113,7 +113,7 @@ function TrackPath({ stageW, stageH, k }: Props): ReactNode {
   }
   const cur = points.reduce((best, p) => (Math.abs(p.T - time) < Math.abs(best.T - time) ? p : best), points[0]);
   return (
-    <svg className="vision-path" width={stageW} height={stageH} data-vision-path={points.length}>
+    <svg className="vision-path on-dark" width={stageW} height={stageH} data-vision-path={points.length}>
       {segs}
       <circle cx={sx(cur.x)} cy={sy(cur.y)} r={4} />
     </svg>
@@ -128,7 +128,7 @@ function JobsHud(): ReactNode {
   return (
     <div className="vision-hud" data-vision-hud>
       {list.map((j) => (
-        <div key={j.key} className="vision-hud__job">
+        <div key={j.key} className="vision-hud__job on-dark">
           <span className="truncate">{j.detail ?? j.label}</span>
           <span className="mono">{j.progress < 0 ? '…' : `${Math.round(j.progress * 100)}%`}</span>
           <button type="button" className="icon-btn icon-btn--sm" title={t('Cancel')} onClick={j.cancel}>

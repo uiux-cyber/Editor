@@ -61,7 +61,8 @@ function TasksPopover({ anchor, onClose }: { anchor: HTMLElement; onClose: () =>
     const r = anchor.getBoundingClientRect();
     const h = ref.current?.offsetHeight ?? 0;
     const left = Math.max(8, Math.min(window.innerWidth - 348, r.left - 8));
-    const top = Math.max(8, r.top - h - 8);
+    // Above the button, or below it when there is no room (the button sits in the viewer's header).
+    const top = r.top - h - 8 >= 8 ? r.top - h - 8 : r.bottom + 8;
     setPos((p) => (p.left === left && p.top === top ? p : { left, top }));
   });
   useEffect(() => {

@@ -92,7 +92,7 @@ function keepTime(): void {
 /** Show thumbnail designs in Library ▸ Templates. */
 function showDesigns(): void {
   useTemplates.setState({ galleryCategory: 'thumbnail' });
-  useUI.getState().set({ libraryTab: 'templates' });
+  useUI.getState().setLibraryTab('templates');
 }
 
 /** Add a thumbnail from the video frame at `time` (one undo step) and open it. */

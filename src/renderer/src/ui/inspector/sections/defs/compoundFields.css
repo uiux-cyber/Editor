@@ -1,0 +1,55 @@
+/* Texts and pictures of a compound clip, edited without opening it. */
+.cf {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cf__text {
+  min-height: 0;
+  resize: none;
+}
+.cf__media {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 5px 10px 5px 5px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  color: var(--text-1);
+  text-align: left;
+}
+.cf__media.is-empty {
+  border-style: dashed;
+  border-color: var(--line-3);
+}
+.cf__media:hover {
+  background: var(--bg-3);
+  color: var(--text-0);
+}
+.cf__thumb {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 30px;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: var(--bg-3);
+  color: var(--text-2);
+}
+.cf__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cf__name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+}
+.cf__action {
+  flex: none;
+  color: var(--accent-hi);
+  font-size: 11.5px;
+}

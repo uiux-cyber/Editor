@@ -26,6 +26,7 @@ import {
   undo,
 } from '../../actions';
 import { startCollect } from '../../collect/collect';
+import { toggleGraph, useGraph } from '../../graph/store';
 import { checkForUpdates, installUpdate, isUpdateReady } from '../../shell/updates';
 import { t } from '../../i18n';
 import { importViaDialog } from '../../library/MediaTab';
@@ -175,6 +176,18 @@ const commands: Command[] = [
     when: inEditor,
     keywords: ['zoom to fit', 'whole project'],
     run: () => window.dispatchEvent(new CustomEvent('kinora:timeline-fit')),
+  },
+
+  {
+    id: 'timeline.curves',
+    title: 'Animation curves',
+    group: 'Timeline',
+    menu: 'View',
+    shortcut: 'Shift+F3',
+    when: inEditor,
+    checked: () => useGraph.getState().open,
+    keywords: ['graph editor', 'keyframes', 'easing', 'bezier', 'speed graph'],
+    run: toggleGraph,
   },
 
   // ---- Tools -----------------------------------------------------------------------------

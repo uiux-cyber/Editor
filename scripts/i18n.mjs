@@ -33,6 +33,8 @@ export const TRANSLATED = [
   'ui/library',
   'ui/inspector',
   'ui/timeline',
+  'ui/graph',
+  'ui/workspace',
   'ui/time',
   'ui/media',
   'ui/export',
@@ -80,6 +82,10 @@ export const EXTRA_KEYS = [
   'Sticker',
   'Sound',
   'Background',
+  // Easings (core/easing.ts)
+  'Linear', 'Hold', 'Ease in', 'Ease out', 'Ease in-out',
+  ...['Cubic', 'Quart', 'Expo', 'Back'].flatMap((n) => [`${n} in`, `${n} out`, `${n} in-out`]),
+  'Elastic', 'Bounce',
   // Mouse gestures in the keyboard shortcuts dialog
   'Zoom the timeline around the cursor',
   'Scroll the timeline sideways',

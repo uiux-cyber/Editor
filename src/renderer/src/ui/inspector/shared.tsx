@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Diamond } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Diamond, Spline } from 'lucide-react';
 import { Fragment, type ReactNode } from 'react';
 import { hasKeyframes, propAt } from '@/core/keyframes';
 import type { Clip, ID, KeyframeProp, Paint, ParamValue } from '@/core/types';
@@ -7,6 +7,7 @@ import type { ParamDef } from '@/library/types';
 import { ColorInput, Field, NumberInput, Segmented, Select, SliderField, Toggle } from '../common/controls';
 import { clearKeyframes, hasKeyframeAtPlayhead, jumpKeyframe, localTimeOf, toggleKeyframe } from '../keyframeOps';
 import { openContextMenu } from '../common/overlays';
+import { openGraph } from '../graph/store';
 import { useT } from '../i18n';
 
 /**
@@ -46,7 +47,11 @@ export function KeyframeButton({ clip, ids, props }: { clip: Clip; ids: ID[]; pr
         onClick={() => toggleKeyframe(ids, props)}
         onContextMenu={(e) =>
           animated &&
-          openContextMenu(e, [{ label: t('Remove all keyframes'), danger: true, run: () => clearKeyframes(ids, props) }])
+          openContextMenu(e, [
+            { label: t('Animation curves'), icon: <Spline size={14} />, run: () => openGraph(props[0]) },
+            { type: 'separator' },
+            { label: t('Remove all keyframes'), danger: true, run: () => clearKeyframes(ids, props) },
+          ])
         }
       >
         <Diamond size={11} fill={here ? 'currentColor' : 'none'} />

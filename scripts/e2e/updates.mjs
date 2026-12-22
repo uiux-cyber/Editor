@@ -73,7 +73,7 @@ export async function cleanup() {
   await rm(cacheDir, { recursive: true, force: true });
 }
 
-export default async function updates({ win, run, shot, sleep }) {
+export default async function updates({ app, win, run, shot, sleep }) {
   const expect = (ok, msg) => {
     if (!ok) throw new Error(`expectation failed: ${msg}`);
     console.log(`  ✓ ${msg}`);
@@ -86,6 +86,9 @@ export default async function updates({ win, run, shot, sleep }) {
     await clearToasts();
     await win.click('[data-action="check-updates"]');
   };
+
+  // A packaged trial build may already carry the next version, before package.json does.
+  if (process.argv.includes('--packaged')) current = await app.evaluate(({ app: running }) => running.getVersion());
 
   await win.waitForSelector('.home', { timeout: 20000 });
   let s = await status();

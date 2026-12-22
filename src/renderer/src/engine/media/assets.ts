@@ -11,7 +11,7 @@ import { uid } from '@/core/factory';
 import type { ID, MediaAsset, Project } from '@/core/types';
 import { getSound } from '@/library';
 import { api } from '@/platform/api';
-import { getProject, updateProject } from '@/store/project';
+import { getProject, getRootProject, updateProject } from '@/store/project';
 import { ANIMATION_CANDIDATE_EXTS, AnimationError, adoptAnimation, animationPoster, discardProbe, forgetAnimation, probeAnimation, resetAnimations, setAnimationAvailability, type ProbedAnimation } from './animated';
 import { soundAssetDuration, soundBlob } from './sounds';
 // Performance & media area: HDR detection and preview-source (proxy) selection.
@@ -79,7 +79,11 @@ export function openInput(asset: MediaAsset): Input {
   return new Input({ source: new UrlSource(url, { maxCacheSize: 32 * 1024 * 1024 }), formats: ALL_FORMATS });
 }
 
-/** A long-lived input shared by thumbnails, filmstrips and waveforms. */
+/**
+ * A long-lived input shared by posters, filmstrips, waveforms, the trim monitor and reversed clips.
+ * It is closed when another project opens or the file changes: whatever keeps a track or sink of it
+ * must let go in `onInputsClosed`.
+ */
 export function sharedInput(asset: MediaAsset): Input {
   let input = sharedInputs.get(asset.id);
   if (!input || input.disposed) {
@@ -105,12 +109,25 @@ export function previewInput(asset: MediaAsset): Input {
   return input;
 }
 
-function disposeInput(id: ID): void {
-  for (const key of [id, `${id}#proxy`]) {
-    const input = sharedInputs.get(key);
-    if (input && !input.disposed) input.dispose();
+type InputsClosedHook = (assetId: ID | null, replaced: boolean) => void;
+const closeHooks = new Set<InputsClosedHook>();
+
+/**
+ * Run `cb` when the shared inputs of an asset (null: of every asset) have been closed, so nothing
+ * keeps reading from them. `replaced`: the asset now stands for another file.
+ */
+export function onInputsClosed(cb: InputsClosedHook): () => void {
+  closeHooks.add(cb);
+  return () => closeHooks.delete(cb);
+}
+
+function closeInputs(assetId: ID | null, replaced = false): void {
+  for (const [key, input] of [...sharedInputs]) {
+    if (assetId !== null && key !== assetId && key !== `${assetId}#proxy`) continue;
+    if (!input.disposed) input.dispose();
     sharedInputs.delete(key);
   }
+  closeHooks.forEach((cb) => cb(assetId, replaced));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -312,6 +329,7 @@ export interface ImportOptions {
 /** Probe files and add them to the current project's media bin. */
 export async function importMediaFiles(files: FileInfo[], opts: ImportOptions = {}): Promise<ImportResult> {
   const result: ImportResult = { assets: [], failures: [] };
+  const home = getRootProject().id;
   const existingBefore = new Set(Object.keys(getProject().assets));
   const existing = new Map<string, MediaAsset>();
   for (const a of Object.values(getProject().assets)) {
@@ -329,6 +347,11 @@ export async function importMediaFiles(files: FileInfo[], opts: ImportOptions = 
     }
     try {
       const { asset, thumb, animation } = await probe(file);
+      if (getRootProject().id !== home) {
+        // Another project was opened while the file was being read: the files are not for that one.
+        if (animation) discardProbe(animation);
+        return { assets: [], failures: [] };
+      }
       if (animation) adoptAnimation(asset.id, animation);
       const original = opts.transcodedFrom?.[file.path.toLowerCase()];
       if (original) {
@@ -361,6 +384,7 @@ export async function addSoundAsset(soundId: string): Promise<MediaAsset> {
     await prepareAsset(existing);
     return existing;
   }
+  const home = getRootProject().id;
   const { blob, url, duration } = await soundBlob(soundId);
   const asset: MediaAsset = {
     id: uid('as_'),
@@ -379,6 +403,8 @@ export async function addSoundAsset(soundId: string): Promise<MediaAsset> {
   };
   blobs.set(asset.id, blob);
   useAssetRuntime.getState().patch(asset.id, { status: 'ready', url, thumb: null });
+  // Another project was opened while the sound was being made: it is not for that one.
+  if (getRootProject().id !== home) return asset;
   updateProject((p) => {
     p.assets[asset.id] = asset;
   });
@@ -456,7 +482,7 @@ export async function refreshAnimationPoster(asset: MediaAsset): Promise<void> {
 
 /** Rebuild runtime state for every asset of a freshly loaded project. */
 export async function prepareProjectAssets(project: Project): Promise<{ missing: MediaAsset[] }> {
-  for (const id of [...sharedInputs.keys()]) disposeInput(id);
+  closeInputs(null);
   resetAnimations();
   useAssetRuntime.getState().reset();
   const assets = Object.values(project.assets);
@@ -475,7 +501,7 @@ export async function relinkAsset(assetId: ID, file: FileInfo): Promise<void> {
     if (animation) discardProbe(animation);
     throw new ImportError(`Expected ${asset.kind === 'image' ? 'an image' : asset.kind === 'audio' ? 'an audio file' : asset.kind === 'animation' ? 'an animated GIF or Lottie file' : 'a video'}.`);
   }
-  disposeInput(assetId);
+  closeInputs(assetId, true);
   if (animation) adoptAnimation(assetId, animation);
   updateProject((p) => {
     p.assets[assetId] = { ...probed, id: assetId, name: probed.name, addedAt: asset.addedAt };
@@ -485,7 +511,7 @@ export async function relinkAsset(assetId: ID, file: FileInfo): Promise<void> {
 
 /** Remove an asset and every clip that uses it. */
 export function removeAsset(assetId: ID): void {
-  disposeInput(assetId);
+  closeInputs(assetId);
   forgetAnimation(assetId);
   updateProject((p) => {
     for (const clip of Object.values(p.clips)) {

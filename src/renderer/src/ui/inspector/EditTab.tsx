@@ -126,7 +126,9 @@ export function TransformSection({ clip, ids }: { clip: VisualClip; ids: ID[] })
       <Field label={t('Position')}>
         <NumberInput prefix="X" value={x} onChange={(v) => set('x', v)} precision={0} />
         <NumberInput prefix="Y" value={y} onChange={(v) => set('y', v)} precision={0} />
-        <KeyframeButton clip={clip} ids={ids} props={['x', 'y']} />
+        <span className="field__kf">
+          <KeyframeButton clip={clip} ids={ids} props={['x', 'y']} />
+        </span>
       </Field>
       {linked ? (
         <SliderField
@@ -144,6 +146,7 @@ export function TransformSection({ clip, ids }: { clip: VisualClip; ids: ID[] })
               <Link2 size={12} />
             </button>
           }
+          keyframe={<KeyframeButton clip={clip} ids={ids} props={['scaleX', 'scaleY']} />}
         />
       ) : (
         <Field label={t('Scale')}>
@@ -152,13 +155,13 @@ export function TransformSection({ clip, ids }: { clip: VisualClip; ids: ID[] })
           </button>
           <NumberInput prefix="W" value={sx} onChange={(v) => set('scaleX', v)} scale={100} suffix="%" min={0.01} max={20} step={1} />
           <NumberInput prefix="H" value={sy} onChange={(v) => set('scaleY', v)} scale={100} suffix="%" min={0.01} max={20} step={1} />
+          <span className="field__kf">
+            <KeyframeButton clip={clip} ids={ids} props={['scaleX', 'scaleY']} />
+          </span>
         </Field>
       )}
-      <div className="row-end">
-        <KeyframeButton clip={clip} ids={ids} props={['scaleX', 'scaleY']} />
-      </div>
-      <SliderField label={t('Rotation')} value={rotation} min={-180} max={180} step={1} suffix="°" defaultValue={0} bipolar onChange={(v) => set('rotation', v)} lead={<KeyframeButton clip={clip} ids={ids} props={['rotation']} />} />
-      <SliderField label={t('Opacity')} value={opacity} min={0} max={1} step={0.01} scale={100} suffix="%" defaultValue={1} onChange={(v) => set('opacity', v)} lead={<KeyframeButton clip={clip} ids={ids} props={['opacity']} />} />
+      <SliderField label={t('Rotation')} value={rotation} min={-180} max={180} step={1} suffix="°" defaultValue={0} bipolar onChange={(v) => set('rotation', v)} keyframe={<KeyframeButton clip={clip} ids={ids} props={['rotation']} />} />
+      <SliderField label={t('Opacity')} value={opacity} min={0} max={1} step={0.01} scale={100} suffix="%" defaultValue={1} onChange={(v) => set('opacity', v)} keyframe={<KeyframeButton clip={clip} ids={ids} props={['opacity']} />} />
       <Field label={t('Blend')}>
         <Select value={clip.blendMode} options={BLEND_MODES.map((m) => ({ value: m, label: BLEND_LABEL[m] ? tMaybe(BLEND_LABEL[m]) : labelOf(m) }))} onChange={(v) => editVisual(ids, (c) => void (c.blendMode = v))} />
       </Field>
@@ -769,7 +772,7 @@ function OpacityOnly({ clip, ids }: { clip: VisualClip; ids: ID[] }): ReactNode 
       suffix="%"
       defaultValue={1}
       onChange={(v) => editClips(ids, (c) => writeProp(c, 'opacity', v))}
-      lead={<KeyframeButton clip={clip} ids={ids} props={['opacity']} />}
+      keyframe={<KeyframeButton clip={clip} ids={ids} props={['opacity']} />}
     />
   );
 }

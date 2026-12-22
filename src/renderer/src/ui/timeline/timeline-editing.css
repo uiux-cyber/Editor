@@ -31,33 +31,28 @@
 /* ---- Magnetic main track ------------------------------------------------------------------ */
 
 .tl-header.is-main::before {
-  background: linear-gradient(180deg, var(--accent-hi), var(--clip-video));
-  opacity: 1;
+  background: var(--accent-hi);
 }
 .tl-header__name--main {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  color: var(--text-0);
+}
+.tl-header__name--main svg {
   color: var(--accent-hi);
-  letter-spacing: 0.01em;
 }
 .tl-header__name--main svg {
   flex: none;
 }
 .tl-track.is-main {
-  background:
-    linear-gradient(90deg, rgba(124, 92, 255, 0.07), rgba(124, 92, 255, 0.025) 240px),
-    rgba(255, 255, 255, 0.022);
-  border-top-color: rgba(124, 92, 255, 0.16);
-  border-bottom-color: rgba(124, 92, 255, 0.16);
+  background: color-mix(in srgb, var(--accent) 6%, var(--track-bg));
 }
 .tl-insert {
   position: absolute;
-  width: 3px;
-  margin-left: -1.5px;
-  border-radius: 2px;
+  width: 2px;
+  margin-left: -1px;
   background: var(--accent-hi);
-  box-shadow: 0 0 12px 2px var(--accent-glow);
   pointer-events: none;
   z-index: 6;
 }
@@ -135,7 +130,7 @@
   width: 14px;
   height: 13px;
   border-radius: 3px;
-  background: rgba(0, 0, 0, 0.36);
+  background: rgba(0, 0, 0, 0.5);
   color: #fff;
 }
 .clip__badge--group {
@@ -152,7 +147,7 @@
   gap: 8px;
   padding: 5px 9px;
   border-radius: var(--r-sm);
-  background: rgba(16, 18, 24, 0.94);
+  background: var(--surface-pop);
   border: 1px solid var(--line-2);
   box-shadow: var(--shadow-pop);
   color: var(--text-1);
@@ -193,7 +188,7 @@
   display: grid;
   place-items: center;
   padding: 18px;
-  background: rgba(7, 8, 11, 0.9);
+  background: rgba(16, 16, 17, 0.94);
   pointer-events: none;
   animation: trim-monitor-in 0.12s var(--ease);
 }
@@ -266,7 +261,7 @@
   display: flex;
   flex-direction: column;
   border-radius: var(--r-md);
-  background: #1b1f27;
+  background: var(--surface-pop);
   border: 1px solid var(--line-2);
   box-shadow: var(--shadow-pop);
   overflow: hidden;
@@ -340,7 +335,7 @@
 .history__row.is-current .history__dot {
   border-color: var(--accent-hi);
   background: var(--accent-hi);
-  box-shadow: 0 0 0 3px rgba(157, 133, 255, 0.2);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-hi) 20%, transparent);
 }
 .history__row.is-current .history__time {
   color: var(--accent-hi);

@@ -9,6 +9,7 @@ import type { GeneratorDef } from '@/library/types';
 import { addAdjustment, addGenerator, addShape } from '../actions';
 import { startDrag } from '../dnd';
 import { tk, tMaybe, useT } from '../i18n';
+import { useResolvedTheme } from '../theme';
 import { Chips, labelOf, unique } from './common';
 import { LiveThumb, projectFromLayers, type ThumbSpec } from './thumbs';
 
@@ -36,6 +37,7 @@ const SHAPES: { kind: ShapeKind; name: string }[] = [
 
 function ShapeTile({ kind, name }: { kind: ShapeKind; name: string }): ReactNode {
   const ref = useRef<HTMLCanvasElement>(null);
+  const theme = useResolvedTheme();
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext('2d');
@@ -49,13 +51,10 @@ function ShapeTile({ kind, name }: { kind: ShapeKind; name: string }): ReactNode
     ctx.translate((size - w) / 2, (size - h) / 2);
     const path = new Path2D();
     const rule = shapePath(path, kind, w, h, kind === 'rect' || kind === 'frame' ? size * 0.08 : 0);
-    const g = ctx.createLinearGradient(0, 0, w, h);
-    g.addColorStop(0, '#9d85ff');
-    g.addColorStop(1, '#22d3ee');
-    ctx.fillStyle = g;
+    ctx.fillStyle = theme === 'light' ? '#3a3a3f' : '#e6e6e9';
     ctx.fill(path, rule);
     ctx.restore();
-  }, [kind]);
+  }, [kind, theme]);
   return (
     <button type="button" className="shape-tile" title={name} onPointerDown={(e) => startDrag(e, { kind: 'shape', shape: kind }, name, () => addShape(kind))}>
       <canvas ref={ref} width={96} height={96} />
@@ -122,7 +121,7 @@ export function ElementsTab(): ReactNode {
         </div>
 
         <h4 className="lib__subhead">
-          {t('Animated backgrounds')} <span className="badge">{GENERATORS.length}</span>
+          {t('Animated backgrounds')}
         </h4>
         <div style={{ margin: '0 -12px 8px' }}>
           <Chips value={category} onChange={setCategory} options={[{ value: 'all', label: t('All') }, ...categories.map((c) => ({ value: c, label: labelOf(c) }))]} />

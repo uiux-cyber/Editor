@@ -9,6 +9,24 @@ runs on your own PC, including the AI features, and no footage is uploaded anywh
 
 See [docs/PLAN.md](docs/PLAN.md) for the product scope, architecture and roadmap.
 
+## What's new in 2.0
+
+- **A new look:** the editor, library and Home are redesigned around the picture, on neutral grey
+  panels that never tint how colour is judged, with a stereo level meter beside the timeline. The
+  light theme is rebuilt to match.
+- **Library and Home:** transitions, effects and filters open in rows by category and preview on
+  realistic pictures; **Start from media…** makes a project with a video's own size and frame
+  rate.
+- **Animation curves** (Shift+F3): a clip's keyframes as a graph, by value or by speed, with
+  handles to shape each move, ready-made easings, and easing that can be copied.
+- **Workspaces** (Alt+1 to Alt+5, or your own): Editing, Colour, Animation, Sound and Review.
+  Alt+L and Alt+I show or hide the library and the inspector.
+- **Templates as one clip:** a switch above the templates keeps the timeline tidy; the texts and
+  photos to fill in are listed in the inspector.
+- **Fixed:** media and template music arriving in another project, splitting a clip in the middle of a
+  movement, clips without frames or waveform after relinking or coming back to a project, and
+  projects missing from Home or shown there with a black picture.
+
 ## What's new in 1.8
 
 - **Generated templates:** after the library designs, Templates keeps going with generated
@@ -155,8 +173,8 @@ node scripts/e2e.mjs ui                   # drive the UI with real mouse and key
 node scripts/e2e.mjs ui --packaged        # same, against release/win-unpacked
 ```
 
-Scenarios: `smoke ui export export-queue graphics editing time workflow speech vision
-color-audio media templates thumbnails updates claude motion`. `node scripts/e2e.mjs motion-sheet` renders a
+Scenarios: `smoke ui export export-queue graphics editing graph workspace one-clip time workflow reopen speech
+vision color-audio media templates thumbnails updates claude motion`. `node scripts/e2e.mjs motion-sheet` renders a
 contact sheet of the Motion library to `.e2e/motion-sheet.png` for visual review. Test windows run off-screen without taking focus; set
 `KINORA_E2E_SHOW=1` to watch a run. Run `npm run models` once before the speech / vision
 scenarios (it downloads the bundled AI models into `resources/models/`).

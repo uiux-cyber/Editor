@@ -3,10 +3,10 @@
  * for audio. Both are produced progressively and cached per asset for the session.
  */
 
-import { AudioSampleSink, CanvasSink } from 'mediabunny';
+import { AudioSampleSink, CanvasSink, InputDisposedError } from 'mediabunny';
 import type { ID, MediaAsset } from '@/core/types';
 // Preview visuals read the proxy when proxies are in use (performance & media area).
-import { previewInput } from './assets';
+import { onInputsClosed, previewInput } from './assets';
 
 type Listener = () => void;
 const listeners = new Map<ID, Set<Listener>>();
@@ -36,7 +36,10 @@ function pump(): void {
     const job = queue.shift()!;
     running++;
     void job()
-      .catch((err) => console.warn('[peaks] job failed', err))
+      .catch((err) => {
+        // Its project was closed meanwhile (see `onInputsClosed` below).
+        if (!(err instanceof InputDisposedError)) console.warn('[peaks] job failed', err);
+      })
       .finally(() => {
         running--;
         pump();
@@ -74,6 +77,7 @@ export function getFilmstrip(asset: MediaAsset): Filmstrip | null {
   strip = created;
   filmstrips.set(asset.id, created);
   schedule(async () => {
+    if (filmstrips.get(asset.id) !== created) return;
     const input = previewInput(asset);
     const track = await input.getPrimaryVideoTrack();
     if (!track) {
@@ -150,6 +154,7 @@ export function getWaveform(asset: MediaAsset): Waveform | null {
   wave = created;
   waveforms.set(asset.id, created);
   schedule(async () => {
+    if (waveforms.get(asset.id) !== created) return;
     const input = previewInput(asset);
     const track = await input.getPrimaryAudioTrack();
     if (!track || !(await track.canDecode())) {
@@ -199,7 +204,13 @@ export function getWaveform(asset: MediaAsset): Waveform | null {
   return wave;
 }
 
-export function forgetVisuals(assetId: ID): void {
-  filmstrips.delete(assetId);
-  waveforms.delete(assetId);
-}
+// Opening a project ends the jobs that still read the files of the last one. What they had not
+// finished is forgotten, so it is drawn anew the next time it is on screen. A file that was
+// replaced (relinked) is always read again.
+onInputsClosed((assetId, replaced) => {
+  for (const cache of [filmstrips, waveforms]) {
+    for (const id of assetId === null ? [...cache.keys()] : [assetId]) {
+      if (replaced || !cache.get(id)?.done) cache.delete(id);
+    }
+  }
+});

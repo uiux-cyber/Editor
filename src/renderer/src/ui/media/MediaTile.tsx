@@ -27,7 +27,7 @@ export function MediaTileBadges({ asset }: { asset: MediaAsset }): ReactNode {
   const proxySize = proxy ? `${proxy.width}×${proxy.height}` : '';
   return (
     <>
-      <span className="mt-badges">
+      <span className="mt-badges on-dark">
         {asset.hdr && (
           <span className="mt-badge mt-badge--hdr" title={t('High dynamic range source — tone-mapped to SDR in the preview and the export (Clip ▸ HDR to adjust)')}>
             HDR
@@ -66,7 +66,7 @@ export function MediaTileBadges({ asset }: { asset: MediaAsset }): ReactNode {
           </span>
           <button
             type="button"
-            className="mt-cancel"
+            className="mt-cancel on-dark"
             title={t('Cancel proxy')}
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {

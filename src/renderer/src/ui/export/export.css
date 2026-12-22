@@ -100,9 +100,14 @@
 .xd-tile__shape {
   max-width: 32px;
   max-height: 32px;
+  --ink: var(--tint, var(--text-2));
   border-radius: 3px;
-  border: 1.5px solid var(--tint, var(--text-2));
-  background: color-mix(in srgb, var(--tint, var(--text-2)) 16%, transparent);
+  border: 1.5px solid var(--ink);
+  background: color-mix(in srgb, var(--ink) 16%, transparent);
+}
+/* Pale tints (X, TikTok) would vanish on a light tile: same hue, never lighter than this. */
+:root[data-theme='light'] .xd-tile__shape {
+  --ink: oklch(from var(--tint, var(--text-2)) min(l, 0.56) c h);
 }
 .xd-tile__text {
   display: flex;
@@ -167,6 +172,7 @@
   font-size: 11.5px;
 }
 .xd .segmented button {
+  flex: 1 0 auto; /* never narrower than its words, in any language */
   white-space: nowrap;
   padding: 0 11px;
 }
@@ -228,7 +234,7 @@
   color: var(--text-3);
 }
 .xd-note--warn {
-  color: #f3d58a;
+  color: var(--warn-text);
 }
 .xd-note--warn svg {
   color: var(--amber);
@@ -379,6 +385,7 @@
 }
 .xd-watch__mode .segmented button,
 .xq-pop__foot .segmented button {
+  flex: 1 0 auto;
   white-space: nowrap;
   padding: 0 10px;
 }
@@ -399,7 +406,7 @@
   background: var(--bg-3);
 }
 .xq-job.is-running {
-  background: linear-gradient(90deg, rgba(124, 92, 255, 0.12), var(--bg-3));
+  background: var(--accent-soft);
 }
 .xq-job__shape {
   justify-self: center;
@@ -503,7 +510,7 @@
   stroke: var(--bg-5);
 }
 .xq-ring__value {
-  stroke: url(#xq-grad);
+  stroke: var(--accent-hi);
   transition: stroke-dashoffset 0.3s linear;
 }
 .xq-ring.is-done .xq-ring__value {
@@ -600,10 +607,10 @@
   position: absolute;
   top: 0;
   height: 30px;
-  background: rgba(124, 92, 255, 0.16);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
   box-shadow:
-    1px 0 0 rgba(157, 133, 255, 0.55) inset,
-    -1px 0 0 rgba(157, 133, 255, 0.55) inset;
+    1px 0 0 color-mix(in srgb, var(--accent-hi) 55%, transparent) inset,
+    -1px 0 0 color-mix(in srgb, var(--accent-hi) 55%, transparent) inset;
   pointer-events: none;
 }
 .io-bar {
@@ -612,7 +619,7 @@
   left: 0;
   right: 0;
   height: 5px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-hi));
+  background: var(--accent);
   cursor: grab;
   pointer-events: auto;
 }
@@ -660,7 +667,7 @@
   position: absolute;
   top: 30px;
   width: 0;
-  border-left: 1px dashed rgba(157, 133, 255, 0.45);
+  border-left: 1px dashed color-mix(in srgb, var(--accent-hi) 45%, transparent);
   pointer-events: none;
 }
 .io-tip {

@@ -15,6 +15,7 @@ const bridge: KinoraBridge = {
     info: () => invoke('app:info'),
     getRecent: () => invoke('app:getRecent'),
     addRecent: (entry) => invoke('app:addRecent', entry),
+    setRecentThumbnail: (path, thumbnail) => invoke('app:setRecentThumbnail', path, thumbnail),
     removeRecent: (path) => invoke('app:removeRecent', path),
     showItemInFolder: (path) => invoke('app:showItemInFolder', path),
     openPath: (path) => invoke('app:openPath', path),

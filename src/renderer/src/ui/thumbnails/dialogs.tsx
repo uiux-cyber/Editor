@@ -15,7 +15,7 @@ import { useUI } from '@/store/ui';
 import { Segmented } from '../common/controls';
 import { Modal } from '../common/overlays';
 import { useT } from '../i18n';
-import { samplePicture } from '../library/samples';
+import { loadSamples, samplePicture } from '../library/samples';
 import { useTemplates } from '../templates/store';
 import { changeThumbnailFrame, exportThumbnail, newThumbnailFromFrame, openThumbnailId, renderThumbnail, thumbnailSize, useThumbnails, videoPlayhead, type ThumbnailFormat } from './actions';
 import './thumbnails.css';
@@ -221,14 +221,12 @@ export function FeedPreviewDialog({ onClose }: { onClose: () => void }): ReactNo
   const title = root.name || t('Untitled project');
   const channel = brandName || t('Your channel');
   const meta = t('12K views · 1 day ago');
-  const others = useMemo(
-    () =>
-      NEIGHBOURS.map((n, i) => ({
-        ...n,
-        src: samplePicture(i + 1).toDataURL('image/jpeg', 0.85),
-      })),
-    [],
-  );
+  const [others, setOthers] = useState(() => NEIGHBOURS.map((n) => ({ ...n, src: '' })));
+  useEffect(() => {
+    let live = true;
+    void loadSamples().then(() => live && setOthers(NEIGHBOURS.map((n, i) => ({ ...n, src: samplePicture(i + 1).toDataURL('image/jpeg', 0.85) }))));
+    return () => void (live = false);
+  }, []);
 
   useEffect(() => {
     let live = true;

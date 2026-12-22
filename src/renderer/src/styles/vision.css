@@ -240,8 +240,8 @@
   inset: 0;
   z-index: 6;
   cursor: crosshair;
-  background: rgba(124, 92, 255, 0.06);
-  outline: 1px dashed rgba(157, 133, 255, 0.6);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  outline: 1px dashed color-mix(in srgb, var(--accent-hi) 60%, transparent);
   outline-offset: -1px;
 }
 .vision-box {
@@ -334,6 +334,6 @@
   left: 0;
   bottom: 0;
   height: 2px;
-  background: linear-gradient(90deg, var(--accent), var(--cyan));
+  background: var(--accent);
   transition: width 0.25s linear;
 }

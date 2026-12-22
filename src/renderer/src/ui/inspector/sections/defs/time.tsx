@@ -213,7 +213,7 @@ function CompoundAudioSection({ clip, ids }: { clip: Clip; ids: ID[] }): ReactNo
     });
   return (
     <Section title={t('Volume')} id="compound-volume">
-      <SliderField label={t('Volume')} value={volume} min={0} max={2} step={0.01} scale={100} suffix="%" defaultValue={1} disabled={clip.muted} onChange={setVolume} lead={<KeyframeButton clip={clip} ids={ids} props={['volume']} />} />
+      <SliderField label={t('Volume')} value={volume} min={0} max={2} step={0.01} scale={100} suffix="%" defaultValue={1} disabled={clip.muted} onChange={setVolume} keyframe={<KeyframeButton clip={clip} ids={ids} props={['volume']} />} />
       <Field label={t('Mute')}>
         <Toggle value={clip.muted} onChange={(v) => edit((c) => void (c.muted = v))} />
         {clip.muted ? <VolumeX size={14} /> : <Volume2 size={14} />}

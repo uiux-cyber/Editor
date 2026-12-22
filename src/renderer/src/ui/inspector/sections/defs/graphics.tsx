@@ -89,7 +89,7 @@ function CounterSection({ clip, ids }: InspectorSectionProps): ReactNode {
             <Toggle value={c.separator} onChange={(v) => set({ separator: v })} />
           </Field>
           <Field label={t('Easing')}>
-            <Select value={c.ease} options={EASES.map((e) => ({ value: e, label: EASE_LABELS[e] }))} onChange={(ease) => set({ ease })} />
+            <Select value={c.ease} options={EASES.map((e) => ({ value: e, label: tMaybe(EASE_LABELS[e]) }))} onChange={(ease) => set({ ease })} />
           </Field>
           <Field label={t('Count for')} title={t('How long the number takes to reach its end value')}>
             <Segmented

@@ -285,7 +285,7 @@ export function CurvesEditor({ clip, ids }: { clip: VisualClip; ids: ID[] }): Re
           ))}
         </svg>
         {readout && (
-          <div className="curves__readout mono">
+          <div className="curves__readout on-dark mono">
             <span>{t('In {value}', { value: Math.round(readout[0] * 255) })}</span>
             <span>{t('Out {value}', { value: Math.round(Math.min(1, Math.max(0, readout[1])) * 255) })}</span>
           </div>

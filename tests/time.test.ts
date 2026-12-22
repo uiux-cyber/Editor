@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { breakApart, commitView, createCompound, instanceView, resolveEditPath } from '@/core/compound';
+import { breakApart, commitView, compoundFields, createCompound, editInside, instanceView, resolveEditPath, slotForDrop, touchesFootageBelow, unfold } from '@/core/compound';
 import { easeIntegral, applySpeed, consumedAt, curveAverage, curveToRamp, localTimeAtSource, maxDurationFor, maxStartExtension, rampIntegral, rampInverse, RAMP_PRESETS, retimeClip, sourceSpan, sourceTimeAt, speedAt } from '@/core/timemap';
-import { kf, makeAudio, makeImage, makeText, makeVideo } from '@/core/factory';
+import { kf, makeAdjustment, makeAudio, makeImage, makeShape, makeSlot, makeText, makeVideo } from '@/core/factory';
 import { pictureRefsAt, soundsAt, mediaInstances } from '@/core/nested';
-import { addTrack, createProject, parseProjectFile, serializeProject, setTransition, splitClipAt } from '@/core/project';
+import { addTrack, createProject, fillSlot, insertTemplateLayers, parseProjectFile, replaceMedia, serializeProject, setTransition, splitClipAt } from '@/core/project';
 import { getAudioClips, getSceneItems } from '@/core/scene';
 import type { Clip, CompoundClip, Keyframe, MediaAsset, Project, TextClip, VideoClip } from '@/core/types';
 import { Ease } from '@/core/easing';
@@ -448,5 +448,94 @@ describe('compound editing context', () => {
     s = useProjectStore.getState();
     expect(s.project).toBe(s.root);
     expect(s.project.clips[id].type).toBe('compound');
+  });
+});
+
+describe('templates as one clip', () => {
+  const photo = (id: string, width: number, height: number): MediaAsset => asset({ id, kind: 'image', name: `${id}.png`, duration: 0, width, height, hasAudio: false });
+  const build = (): { p: Project; id: string } => {
+    const p = createProject({ width: 1920, height: 1080, fps: 30 });
+    const layers = [
+      makeSlot({ name: 'Left', width: 600, height: 400, x: -400, duration: 4 }),
+      makeSlot({ name: 'Right', width: 600, height: 400, x: 400, duration: 4 }),
+      makeSlot({ name: 'Later', width: 1920, height: 1080, start: 4, duration: 2 }),
+      makeText('Bottom', { y: 300, duration: 4 }),
+      makeText('Top', { y: -300, duration: 4 }),
+    ];
+    const ids = insertTemplateLayers(p, layers, 2, 30);
+    return { p, id: createCompound(p, ids)! };
+  };
+  const compound = (p: Project, id: string): CompoundClip => p.clips[id] as CompoundClip;
+
+  it('lists what can be filled in, in reading order', () => {
+    const { p, id } = build();
+    const f = compoundFields(compound(p, id));
+    expect(f.texts.map((c) => c.text.content)).toEqual(['Top', 'Bottom']);
+    expect(f.media.map((c) => c.name)).toEqual(['Left', 'Right', 'Later']);
+  });
+
+  it('drops a picture on the placeholder under the pointer', () => {
+    const { p, id } = build();
+    const c = compound(p, id);
+    const name = (slot: string | null): string | undefined => (slot ? c.sequence.clips[slot].name : undefined);
+    expect(name(slotForDrop(c))).toBe('Left');
+    expect(name(slotForDrop(c, 1, { x: 420, y: 10 }))).toBe('Right');
+    expect(name(slotForDrop(c, 1, { x: 0, y: 500 }))).toBe('Left');
+    expect(name(slotForDrop(c, 5, { x: 420, y: 10 }))).toBe('Later');
+    // The clip itself was moved, shrunk and turned upside down.
+    Object.assign(c.transform, { x: 100, scaleX: 0.5, scaleY: 0.5, rotation: 180 });
+    expect(name(slotForDrop(c, 1, { x: -100, y: 0 }))).toBe('Right');
+  });
+
+  it('knows which designs reach through to the footage below', () => {
+    const full = { width: 1920, height: 1080, duration: 5 };
+    const look = makeAdjustment({ duration: 5 });
+    const glow = makeShape('ellipse', { width: 300, height: 300, duration: 5, blendMode: 'screen' });
+    const check = (layers: Clip[]): boolean => touchesFootageBelow(layers, 1920, 1080);
+    expect(check([makeText('Hello', { duration: 5 })])).toBe(false);
+    expect(check([look])).toBe(true);
+    expect(check([glow])).toBe(true);
+    expect(check([makeShape('rect', { ...full, fill: '#101010' }), glow, look])).toBe(false);
+    expect(check([makeSlot(full), look])).toBe(false);
+    // Too small, see-through, or gone before the look ends: the footage shows.
+    expect(check([makeShape('rect', { ...full, width: 1600, fill: '#101010' }), look])).toBe(true);
+    expect(check([makeShape('rect', { ...full, fill: '#10101080' }), look])).toBe(true);
+    expect(check([makeShape('rect', { ...full, duration: 2, fill: '#101010' }), look])).toBe(true);
+    // Order matters: a background above the look does not count.
+    expect(check([look, makeShape('rect', { ...full, fill: '#101010' })])).toBe(true);
+  });
+
+  it('unfolds into its layers for features that need them, leaving the project alone', () => {
+    const { p, id } = build();
+    const flat = unfold(p, [id]);
+    expect(flat.ids).toHaveLength(5);
+    const starts = flat.ids.map((i) => flat.project.clips[i].start).sort();
+    expect(starts).toEqual([2, 2, 2, 2, 6]);
+    expect(Object.keys(p.clips)).toEqual([id]);
+    expect(unfold(flat.project, flat.ids).project).toBe(flat.project);
+  });
+
+  it('fills a placeholder and swaps its picture inside the clip', () => {
+    const { p, id } = build();
+    p.assets.a = photo('a', 4000, 3000);
+    p.assets.b = photo('b', 1000, 3000);
+    const slot = slotForDrop(compound(p, id), 1, { x: 420, y: 0 })!;
+    const first = editInside(p, id, (inside) => fillSlot(inside, slot, p.assets.a))!;
+    const second = editInside(p, id, (inside) => replaceMedia(inside, first, p.assets.b))!;
+    const clips = compound(p, id).sequence.clips;
+    expect(clips[slot]).toBeUndefined();
+    expect(clips[first]).toBeUndefined();
+    const c = clips[second];
+    expect(c.type === 'image' && c.assetId).toBe('b');
+    if (c.type !== 'image') return;
+    // Still 600 × 400 at the same place: the tall picture is cropped, not squeezed.
+    const w = 1000 * (1 - c.crop!.l - c.crop!.r);
+    const h = 3000 * (1 - c.crop!.t - c.crop!.b);
+    const fit = Math.min(1920 / w, 1080 / h);
+    expect(w * fit * c.transform.scaleX).toBeCloseTo(600, 3);
+    expect(h * fit * c.transform.scaleY).toBeCloseTo(400, 3);
+    expect(c.transform.x).toBe(400);
+    expect(slotForDrop(compound(p, id), 1, { x: 420, y: 0 })).not.toBe(second);
+    expect(Object.values(p.clips)).toHaveLength(1);
   });
 });

@@ -153,7 +153,8 @@ shrink only when they would no longer fit.
 #### Clips
 
 Each clip has `type`, `start`, `duration`, optional `name` and `keyframes`
-(`{ "x" | "y" | "scaleX" | "scaleY" | "rotation" | "opacity": [{ "t", "v", "ease" }] }`).
+(`{ "x" | "y" | "scaleX" | "scaleY" | "rotation" | "opacity": [{ "t", "v", "ease", "curve" }] }`;
+`curve`, optional, is a cubic Bézier `[x1, y1, x2, y2]` that replaces the named easing).
 Visual clips accept `transform` (`x`, `y` in design px from the frame centre with y down; the
 frame's shorter side is 1080), `blendMode`, `flipH`, `flipV`, `crop`, `cornerRadius`, `mask`,
 `chromaKey`, `adjust` (a grade), `filter` (`{ "id", "intensity" }`), `effects`
@@ -444,7 +445,7 @@ duplicates, shader files) and writes the document; install it in Kinora (or copy
     "keyframes": {
       "type": "object",
       "propertyNames": { "enum": ["x", "y", "scaleX", "scaleY", "rotation", "opacity", "volume"] },
-      "additionalProperties": { "type": "array", "maxItems": 500, "items": { "type": "object", "required": ["t", "v"], "properties": { "t": { "type": "number", "minimum": 0 }, "v": { "type": "number" }, "ease": { "type": "string" } } } }
+      "additionalProperties": { "type": "array", "maxItems": 500, "items": { "type": "object", "required": ["t", "v"], "properties": { "t": { "type": "number", "minimum": 0 }, "v": { "type": "number" }, "ease": { "type": "string" }, "curve": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number" } } } } }
     },
     "clip": {
       "type": "object",

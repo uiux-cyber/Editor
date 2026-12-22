@@ -8,7 +8,7 @@
 import { CanvasSink } from 'mediabunny';
 import type { ID, MediaAsset, Project } from '@/core/types';
 import { Compositor, type FrameImage, type MediaProvider } from '@/engine/compositor';
-import { getImage, sharedInput } from '@/engine/media/assets';
+import { getImage, onInputsClosed, sharedInput } from '@/engine/media/assets';
 
 /** Longest side of the rendered frames, px. */
 const MAX_EDGE = 720;
@@ -126,6 +126,12 @@ class FrameGrabber {
     return this.queue;
   }
 
+  /** The decoders read from an asset's shared input: drop them when it is closed (null: all). */
+  forget(assetId: ID | null): void {
+    if (assetId === null) this.sinks.clear();
+    else this.sinks.delete(assetId);
+  }
+
   /** Forget decoded frames (they hold canvases) once the monitor closes. */
   release(): void {
     this.decoded.clear();
@@ -134,3 +140,4 @@ class FrameGrabber {
 }
 
 export const frameGrabber = new FrameGrabber();
+onInputsClosed((assetId) => frameGrabber.forget(assetId));

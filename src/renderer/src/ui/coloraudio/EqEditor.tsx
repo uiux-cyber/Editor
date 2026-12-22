@@ -195,7 +195,7 @@ export function EqEditor({ clip, ids }: { clip: MediaClip; ids: ID[] }): ReactNo
           <RotateCcw size={12} />
         </button>
       </div>
-      <div className="eq__graph">
+      <div className="eq__graph on-dark">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${W} ${H}`}

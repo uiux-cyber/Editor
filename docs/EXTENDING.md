@@ -52,7 +52,9 @@ section. Give the section `description` and `keywords` so the settings search fi
 
 All colours come from the tokens in `styles/base.css`, which has a dark and a light set
 (`<html data-theme="dark|light">`); use `var(--…)` rather than fixed colours. Canvas code can read
-tokens with `cachedThemeColor('--name', fallback)` from `ui/theme`. User-visible strings go
+tokens with `cachedThemeColor('--name', fallback)` from `ui/theme`. Something that stays dark in
+the light theme too (a scope, a label on the picture) carries the class `on-dark`, which gives it
+the dark theme's text colours; `tests/theme.test.ts` checks both. User-visible strings go
 through `t()` — see [docs/I18N.md](I18N.md).
 
 ## Project file paths
@@ -133,6 +135,11 @@ points, track roles and heights) — implement against them rather than inventin
 - Compound clips nest a `Sequence`. To find what plays at a time — including inside compounds — use
   `core/nested.ts` (`pictureRefsAt`, `soundsAt`, `mediaInstances`); nested clips come back as
   instance clips with ids `compoundId/clipId`. `deepClips()` walks every clip of a project.
+- To change what is inside a compound clip from outside, use `editInside(p, id, (inside) => …)`;
+  features that need plain layers can work on `unfold(project, ids)`, a copy with the compounds
+  broken apart.
+- Never interpolate keyframes yourself: `evalKeyframes` handles named easing and drawn curves
+  (`Keyframe.curve`, a cubic Bézier that wins over `ease`), `splitKeyframes` cuts them exactly.
 - While a compound clip is open, the store's `project` (and `getProject()`) is its nested sequence;
   `root` / `getRootProject()` is the document. Save, autosave and export use the root.
 

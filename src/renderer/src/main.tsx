@@ -7,7 +7,7 @@ import './styles/workflow.css';
 import { App } from './App';
 import { engine, usePlayback } from './engine/engine';
 import { preloadBundledFonts } from './engine/sources/text';
-import { LIBRARY_COUNTS } from './library';
+import { LIBRARY_COUNTS, TEMPLATES } from './library';
 import { hasBridge } from './platform/api';
 import { useProjectStore } from './store/project';
 import { useUI } from './store/ui';
@@ -20,7 +20,7 @@ import * as thumbnails from './ui/thumbnails/actions';
 import * as motionVariations from './library/motionVariations';
 import { motionLibrary } from './ui/motion/library';
 import { getTemplate } from './library';
-import { variationFor } from './library/templateEngine';
+import { variationFor, variationPage } from './library/templateEngine';
 import { applyTemplateVariation } from './ui/templates/apply';
 import * as actions from './ui/actions';
 import * as projectIO from './ui/projectIO';
@@ -31,6 +31,8 @@ import * as commands from './ui/commands';
 import * as keymapStore from './ui/commands/keymapStore';
 import * as i18n from './ui/i18n';
 import * as paletteStore from './ui/palette/store';
+import * as samples from './ui/library/samples';
+import { startFromMedia } from './ui/shell/startFromMedia';
 import * as theme from './ui/theme';
 import { initI18n } from './ui/i18n';
 import { initKeymap } from './ui/commands/keymapStore';
@@ -91,8 +93,10 @@ if (!hasBridge) {
     usePlayback,
     LIBRARY_COUNTS,
     motion: { ...motionEngine, ...motionActions, ...motionVariations, library: motionLibrary, presets: MOTION_PRESETS },
-    templates: { apply: applyTemplateVariation, variationFor, getTemplate },
+    templates: { apply: applyTemplateVariation, variationFor, getTemplate, list: () => TEMPLATES, page: variationPage },
     thumbnails,
+    samples,
+    startFromMedia,
     time: { ...time, ...timeActions },
     workflow: { commands, keymap: keymapStore, i18n, theme, palette: paletteStore, collect },
   };

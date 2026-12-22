@@ -12,7 +12,7 @@ import { createPortal } from 'react-dom';
 import { useA11yId, useFocusTrap } from '../common/a11y';
 import { getCommand } from '../commands';
 import { Keys, compareGroups } from '../commands/Keys';
-import { bindingsFor, useKeymapVersion } from '../commands/keymapStore';
+import { activeShortcut, useKeymapVersion } from '../commands/keymapStore';
 import { formatNumber, useLocale, useT } from '../i18n';
 import { highlightRuns, rankItems } from './fuzzy';
 import { KIND_LABELS, commandEntries, libraryEntriesFor, type EntryKind, type PaletteEntry } from './sources';
@@ -221,7 +221,7 @@ function PaletteDialog(): ReactNode {
             const header = row.section && row.section !== lastSection ? row.section : null;
             lastSection = row.section;
             const { entry } = row;
-            const shortcut = entry.commandId ? bindingsFor(entry.commandId)[0] : undefined;
+            const shortcut = entry.commandId ? activeShortcut(entry.commandId) : undefined;
             const icon = entry.commandId ? (getCommand(entry.commandId)?.icon ?? KIND_ICONS.command) : KIND_ICONS[entry.kind];
             return (
               <div key={entry.key} role="presentation">

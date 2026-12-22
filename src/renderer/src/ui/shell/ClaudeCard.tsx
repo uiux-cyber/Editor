@@ -32,7 +32,7 @@ export function ClaudeCard(): ReactNode {
         <h2 id="claude-card-title">{t('Edit with Claude')}</h2>
         <p>{t('Ask Claude to cut, caption and export your videos in Kinora. Connect once; it uses your own Claude plan.')}</p>
       </div>
-      <button type="button" className="btn btn--primary btn--sm" disabled={busy} onClick={() => void connect()} data-action="claude-card-connect">
+      <button type="button" className="btn btn--sm" disabled={busy} onClick={() => void connect()} data-action="claude-card-connect">
         {t('Connect Claude')}
       </button>
       <button type="button" className="icon-btn claude-card__close" onClick={() => setSetting('claude.cardDismissed', true)} title={t('Hide')} aria-label={t('Hide')}>

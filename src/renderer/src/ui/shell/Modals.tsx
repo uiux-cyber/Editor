@@ -16,6 +16,7 @@ import { SettingsWindow } from '../settings/SettingsWindow';
 import { openSettings, getSetting } from '../settings/store';
 import { PROJECT_FORMATS } from './Home';
 import { UpdateModal } from './UpdateButton';
+import { SaveWorkspaceDialog } from '../workspace/WorkspaceMenu';
 
 function NewProjectModal({ onClose }: { onClose: () => void }): ReactNode {
   const t = useT();
@@ -199,6 +200,7 @@ export function Modals(): ReactNode {
   if (modal === 'shortcuts') return <ShortcutsModal onClose={close} />;
   if (modal === 'settings') return <SettingsWindow onClose={close} />;
   if (modal === 'collect') return <CollectDialog onClose={close} />;
+  if (modal === 'workspace') return <SaveWorkspaceDialog onClose={close} />;
   if (modal === 'update') return <UpdateModal onClose={close} />;
   if (modal === 'thumbnailFrame') return <FramePickerDialog onClose={close} />;
   if (modal === 'thumbnailFeed') return <FeedPreviewDialog onClose={close} />;

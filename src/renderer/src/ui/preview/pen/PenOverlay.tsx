@@ -285,7 +285,7 @@ function PenDraw({ k, stageW, stageH }: StageProps): ReactNode {
         ))}
       </svg>
       <GuideLines guides={guides} k={k} stageW={stageW} stageH={stageH} />
-      <div className="pen-hint">
+      <div className="pen-hint on-dark">
         {points.length === 0
           ? richText(tr('{tool} Click to add points · drag to curve'), { tool: <b>{tr('Pen')}</b> })
           : richText(points.length < 3 ? tr('{enter} finish line · {esc} cancel · {shift} 45°') : tr('Click the first point to close · {enter} finish line · {esc} cancel'), {

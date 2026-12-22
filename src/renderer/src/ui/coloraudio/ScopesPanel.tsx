@@ -60,7 +60,7 @@ function ScopeCanvas({ kind, register, range }: { kind: ScopeKind; register: (ki
   }, [kind, register, range]);
 
   return (
-    <div className="scope" data-scope={kind}>
+    <div className="scope on-dark" data-scope={kind}>
       <span className="scope__title">{tMaybe(TITLES[kind])}</span>
       <canvas ref={ref} className="scope__canvas" />
     </div>

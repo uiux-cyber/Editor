@@ -593,15 +593,19 @@ export default async function colorAudio(ctx) {
   });
   let peakSeen = -120;
   let grSeen = 0;
+  const outPeak = [-120, -120];
+  const masterDb = () => run(() => document.querySelector('.master-meter canvas').dataset.db.split(',').map(Number));
   for (let i = 0; i < 12; i++) {
     await sleep(150);
     const m = await run(() => ({ peak: +document.querySelector('.track-meter').dataset.peak, gr: +document.querySelector('.comp__gr').dataset.gr }));
     peakSeen = Math.max(peakSeen, m.peak);
     grSeen = Math.max(grSeen, m.gr);
+    (await masterDb()).forEach((v, ch) => (outPeak[ch] = Math.max(outPeak[ch], v)));
   }
   await shot('ca-08-playing-meters');
   const playingScopes = await run(() => document.querySelector('.scopes__foot span').textContent);
   expect(peakSeen > -30, `the track meter shows the playing music (peak ${peakSeen.toFixed(1)} dBFS)`);
+  expect(outPeak.every((v) => v > -30 && v < 6), `the master meter shows both channels (${outPeak.map((v) => v.toFixed(1)).join(' / ')} dBFS)`);
   expect(grSeen > 1, `the compressor shows live gain reduction (${grSeen.toFixed(1)} dB)`);
   const hz = parseFloat(playingScopes.split('·')[1] ?? '0');
   expect(hz > 2 && hz <= 12, `scopes are throttled while playing (${playingScopes})`);
@@ -612,9 +616,35 @@ export default async function colorAudio(ctx) {
   const muted = await run(() => ({ level: +document.querySelector('.track-meter').dataset.level, cls: document.querySelector('.track-meter').className }));
   // The meter falls with its release ballistics (26 dB/s); below −60 dBFS it reads empty.
   expect(muted.level < -60 && muted.cls.includes('is-muted'), `a muted track's meter drops to silence (${muted.level} dB)`);
+  const silent = await masterDb();
+  expect(silent.every((v) => v < -60), `with its only sound muted the master meter is silent (${silent.join(' / ')} dBFS)`);
   await audioHeader.locator('button[title="Unmute track"]').click();
   await sleep(300);
   await run(() => window.__kinora.engine.pause());
+
+  // ---- Waveforms are drawn in theme colours: they repaint when the theme changes ---------------
+  const waveTone = () =>
+    run(() => {
+      const c = document.querySelector('.clip--audio canvas');
+      const copy = document.createElement('canvas');
+      copy.width = c.width;
+      copy.height = c.height;
+      const g = copy.getContext('2d', { willReadFrequently: true });
+      g.drawImage(c, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data;
+      let sum = 0;
+      let n = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) (sum += (d[i] + d[i + 1] + d[i + 2]) / 3), n++;
+      return n ? Math.round(sum / n) : -1;
+    });
+  const darkTone = await waveTone();
+  await run(() => window.__kinora.workflow.theme.setTheme('light'));
+  await sleep(400);
+  const lightTone = await waveTone();
+  await run(() => window.__kinora.workflow.theme.setTheme('dark'));
+  await sleep(400);
+  const backTone = await waveTone();
+  expect(darkTone > lightTone + 40 && lightTone > 0 && Math.abs(backTone - darkTone) <= 2, `waveforms repaint with the theme (dark ${darkTone}, light ${lightTone}, back ${backTone})`);
 
   // ---- Export audio: EQ / compressor change the levels, preview ≈ export ---------------------
   const wav = (name, ov = {}) => run((a) => window.__e2e.exportTo(a.f, { container: 'wav', ...a.ov }), { f: path.join(outDir, name), ov });

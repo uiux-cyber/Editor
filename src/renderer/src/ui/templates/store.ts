@@ -68,6 +68,8 @@ interface TemplatesState {
   useBrand: boolean;
   /** Add the template's music bed when applying it. */
   includeMusic: boolean;
+  /** Add templates as one (compound) clip instead of a stack of layers. */
+  oneClip: boolean;
   /** Category chip selected in the Templates tab (kept across tab switches). */
   galleryCategory: TemplateCategory | 'all' | 'mine';
 }
@@ -83,6 +85,7 @@ export const useTemplates = create<TemplatesState>()(() => ({
   packs: [],
   useBrand: false,
   includeMusic: true,
+  oneClip: false,
   galleryCategory: 'all',
 }));
 
@@ -104,6 +107,11 @@ export function setUseBrand(on: boolean): void {
 export function setIncludeMusic(on: boolean): void {
   set({ includeMusic: on });
   void api.settings.set('templates.includeMusic', on);
+}
+
+export function setOneClip(on: boolean): void {
+  set({ oneClip: on });
+  void api.settings.set('templates.oneClip', on);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -386,8 +394,8 @@ let booted: Promise<void> | null = null;
 export function bootTemplates(): Promise<void> {
   booted ??= (async () => {
     try {
-      const [useBrand, includeMusic] = await Promise.all([api.settings.get<boolean>('templates.useBrand'), api.settings.get<boolean>('templates.includeMusic')]);
-      set({ useBrand: useBrand === true, includeMusic: includeMusic !== false });
+      const [useBrand, includeMusic, oneClip] = await Promise.all([api.settings.get<boolean>('templates.useBrand'), api.settings.get<boolean>('templates.includeMusic'), api.settings.get<boolean>('templates.oneClip')]);
+      set({ useBrand: useBrand === true, includeMusic: includeMusic !== false, oneClip: oneClip === true });
     } catch {
       /* defaults */
     }

@@ -1,4 +1,5 @@
-import { applyEase, lerp } from './easing';
+import { curveOf, easeSegment, splitCurve } from './bezier';
+import { lerp } from './easing';
 import type { Clip, EaseId, Keyframe, KeyframeProp, VisualClip } from './types';
 
 /** Two keyframes closer than this (seconds) are considered the same keyframe. */
@@ -22,7 +23,7 @@ export function evalKeyframes(frames: Keyframe[] | undefined, t: number, fallbac
   const b = frames[hi];
   const span = b.t - a.t;
   if (span <= 0) return b.v;
-  return lerp(a.v, b.v, applyEase(a.ease, (t - a.t) / span));
+  return lerp(a.v, b.v, easeSegment(a, (t - a.t) / span));
 }
 
 /** The static (non-keyframed) value of a property. */
@@ -50,12 +51,42 @@ export function withKeyframe(frames: Keyframe[] | undefined, t: number, v: numbe
   const list = frames ? frames.slice() : [];
   const idx = findKeyframeIndex(list, t);
   if (idx >= 0) {
-    list[idx] = { ...list[idx], v, ease: ease ?? list[idx].ease };
+    list[idx] = { ...list[idx], v };
+    if (ease) {
+      list[idx].ease = ease;
+      delete list[idx].curve;
+    }
   } else {
     list.push({ t, v, ease: ease ?? 'easeInOut' });
     list.sort((a, b) => a.t - b.t);
   }
   return list;
+}
+
+/** Add a keyframe on the line at `t` without changing the animation. */
+export function insertKeyframe(frames: Keyframe[], t: number): Keyframe[] {
+  if (frames.length === 0 || findKeyframeIndex(frames, t) >= 0) return frames;
+  const i = frames.findIndex((f) => f.t > t);
+  if (i === 0) return [{ t, v: frames[0].v, ease: 'easeInOut' }, ...frames];
+  if (i < 0) return [...frames, { t, v: frames[frames.length - 1].v, ease: 'easeInOut' }];
+  const { before, at } = cutSegment(frames[i - 1], frames[i], t);
+  return [...frames.slice(0, i - 1), before, at, ...frames.slice(i)];
+}
+
+/**
+ * The two parts of a segment cut at `t`: together they move like the whole (exactly with a drawn
+ * curve; a named easing that is no single Bézier curve is matched to about half a percent).
+ */
+function cutSegment(a: Keyframe, b: Keyframe, t: number): { before: Keyframe; at: Keyframe } {
+  const v = evalKeyframes([a, b], t, a.v);
+  const curve = a.ease === 'linear' && !a.curve ? undefined : curveOf(a);
+  if (!curve) return { before: a, at: { t, v, ease: a.ease } };
+  const cut = splitCurve(curve, (t - a.t) / (b.t - a.t));
+  const { curve: _old, ...rest } = a;
+  return {
+    before: { ...rest, ...(cut.left ? { curve: cut.left } : {}) },
+    at: { t, v, ease: a.ease, ...(cut.right ? { curve: cut.right } : {}) },
+  };
 }
 
 export function withoutKeyframe(frames: Keyframe[] | undefined, t: number): Keyframe[] {
@@ -97,10 +128,12 @@ export function splitKeyframes(frames: Keyframe[] | undefined, s: number, fallba
   const prev = before[before.length - 1];
   const left = [...before];
   const right: Keyframe[] = [];
+  // Cutting through a segment shares its easing between the halves.
+  const through = !exact && prev && after.length > 0 ? cutSegment(prev, after[0], s) : null;
+  if (through) left[left.length - 1] = through.before;
   if (after.length > 0 || exact) left.push({ t: s, v: atCut, ease: exact?.ease ?? 'linear' });
   if (before.length > 0 || exact) {
-    // Carry the easing of the segment we cut through so the right half continues smoothly.
-    right.push({ t: 0, v: atCut, ease: exact?.ease ?? prev?.ease ?? 'linear' });
+    right.push(through ? { ...through.at, t: 0, v: atCut } : { t: 0, v: atCut, ease: exact?.ease ?? prev?.ease ?? 'linear', ...(exact?.curve ? { curve: exact.curve } : {}) });
   }
   for (const f of after) right.push({ ...f, t: f.t - s });
   // A single keyframe is equivalent to a constant; keep it so the value is preserved.

@@ -1,5 +1,6 @@
 import { Film, Image as ImageIcon, LayoutTemplate } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { unfold } from '@/core/compound';
 import { designSize } from '@/core/project';
 import type { Clip, MediaAsset } from '@/core/types';
 import { TEMPLATE_CATEGORIES } from '@/library/staticTemplates';
@@ -40,11 +41,12 @@ async function renderPoster(s: SerializedSelection, assets: MediaAsset[], cw: nu
 
 export function SaveTemplateDialog({ onClose }: { onClose: () => void }): ReactNode {
   const t = useT();
-  const project = useProjectStore((s) => s.project);
+  const current = useProjectStore((s) => s.project);
   const selection = useUI((s) => s.selection);
   const logosDir = useTemplates((s) => s.logosDir);
-  // Freeze the selection the dialog was opened with.
-  const [ids] = useState(() => selection.filter((id) => project.clips[id]));
+  // Freeze the selection the dialog was opened with. Compound clips are saved as their layers.
+  const [chosen] = useState(() => selection.filter((id) => current.clips[id]));
+  const { project, ids } = useMemo(() => unfold(current, chosen), [current, chosen]);
   const clips = useMemo(() => ids.map((id) => project.clips[id]).filter(Boolean), [ids, project]);
   const [name, setName] = useState(() => defaultName(clips));
   const [category, setCategory] = useState<TemplateCategory>('title');

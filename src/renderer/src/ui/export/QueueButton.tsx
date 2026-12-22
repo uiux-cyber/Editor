@@ -17,12 +17,6 @@ function Ring({ ratio, state }: { ratio: number; state: 'running' | 'done' | 'fa
   return (
     <span className={`xq-ring is-${state}`}>
       <svg className="xq-ring__arc" width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-        <defs>
-          <linearGradient id="xq-grad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#9d85ff" />
-            <stop offset="1" stopColor="#22d3ee" />
-          </linearGradient>
-        </defs>
         <circle className="xq-ring__track" cx="11" cy="11" r={R} fill="none" strokeWidth="2" />
         <circle className="xq-ring__value" cx="11" cy="11" r={R} fill="none" strokeWidth="2" strokeLinecap="round" strokeDasharray={CIRC} strokeDashoffset={CIRC * (1 - Math.min(1, Math.max(0, ratio)))} />
       </svg>

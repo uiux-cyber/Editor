@@ -35,7 +35,7 @@ function PresetTile({ preset }: { preset: TextPresetDef }): ReactNode {
     if (preset.counter) clip.counter = { ...preset.counter, duration: Math.min(preset.counter.duration ?? duration, duration * 0.55) };
     // Dark text without a box needs a light backdrop to be readable.
     const dark = style.fill.type === 'solid' && !style.background && !style.stroke && !style.glow && luminance(style.fill.color) < 0.3;
-    const project = projectFromLayers([clip], THUMB_W, THUMB_H, dark ? '#e8e9ee' : '#14161c');
+    const project = projectFromLayers([clip], THUMB_W, THUMB_H, dark ? '#e8e9ee' : '#161617');
     return { project, poster: duration * 0.62, from: 0, to: duration };
   }, [preset]);
   return (

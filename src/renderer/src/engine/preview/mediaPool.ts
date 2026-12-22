@@ -9,7 +9,7 @@ import { sourceRange, sourceTimeAt, speedAt } from '@/core/timemap';
 import type { AudioClip, ID, MediaAsset, Project, VideoClip } from '@/core/types';
 import { buildChain, chainKey, type BuiltChain } from '../audio/chain';
 import type { FrameImage } from '../compositor';
-import { previewUrl } from '../media/assets';
+import { onInputsClosed, previewUrl } from '../media/assets';
 import { ReverseAudio, ReverseFrames } from './reverse';
 
 type MediaClip = VideoClip | AudioClip;
@@ -81,13 +81,15 @@ export class MediaPool {
   private host: HTMLDivElement;
   private audioCtx: AudioContext | null = null;
   private master: GainNode | null = null;
-  private analyser: AnalyserNode | null = null;
-  private meterBuf: Float32Array<ArrayBuffer> | null = null;
+  private monitor: GainNode | null = null;
+  /** Stereo taps of the master output for the timeline's level meter. */
+  private masterTap: { left: AnalyserNode; right: AnalyserNode; buf: Float32Array<ArrayBuffer> } | null = null;
   private tick = 0;
   /** Clips whose picture is on screen at the last sync. */
   private onScreen = new Set<ID>();
   private masterVolume = 1;
   private buses = new Map<ID, TrackBus>();
+  private offInputsClosed: () => void;
   /** Called when a paused element has decoded a new frame and the preview should repaint. */
   onFrame: () => void = () => undefined;
 
@@ -97,37 +99,41 @@ export class MediaPool {
     this.host.setAttribute('aria-hidden', 'true');
     this.host.style.cssText = 'position:fixed;left:-10px;top:-10px;width:2px;height:2px;overflow:hidden;opacity:0;pointer-events:none;';
     document.body.appendChild(this.host);
+    // Reversed clips decode from the shared inputs: once those are closed they start afresh.
+    this.offInputsClosed = onInputsClosed(() => {
+      for (const slot of this.slots.values()) this.dropReverse(slot);
+    });
   }
 
   private ensureAudio(): AudioContext {
     if (!this.audioCtx) {
       this.audioCtx = new AudioContext({ latencyHint: 'interactive' });
       this.master = this.audioCtx.createGain();
-      this.master.gain.value = this.masterVolume;
-      this.analyser = this.audioCtx.createAnalyser();
-      this.analyser.fftSize = 1024;
-      this.meterBuf = new Float32Array(this.analyser.fftSize);
-      this.master.connect(this.analyser);
-      this.master.connect(this.audioCtx.destination);
+      // The preview volume only changes what is heard: the meter reads the mix before it, which
+      // is the level an export has.
+      this.monitor = this.audioCtx.createGain();
+      this.monitor.gain.value = this.masterVolume;
+      this.master.connect(this.monitor);
+      this.monitor.connect(this.audioCtx.destination);
+      const stereo = this.audioCtx.createGain();
+      stereo.channelCount = 2;
+      stereo.channelCountMode = 'explicit';
+      const splitter = this.audioCtx.createChannelSplitter(2);
+      const left = this.audioCtx.createAnalyser();
+      const right = this.audioCtx.createAnalyser();
+      left.fftSize = right.fftSize = 2048;
+      this.master.connect(stereo);
+      stereo.connect(splitter);
+      splitter.connect(left, 0);
+      splitter.connect(right, 1);
+      this.masterTap = { left, right, buf: new Float32Array(left.fftSize) };
     }
     return this.audioCtx;
   }
 
   setMasterVolume(v: number): void {
     this.masterVolume = Math.min(2, Math.max(0, v));
-    if (this.master) this.master.gain.value = this.masterVolume;
-  }
-
-  /** Peak output level (0..1) for the UI meter. */
-  level(): number {
-    if (!this.analyser || !this.meterBuf) return 0;
-    this.analyser.getFloatTimeDomainData(this.meterBuf);
-    let peak = 0;
-    for (let i = 0; i < this.meterBuf.length; i++) {
-      const v = Math.abs(this.meterBuf[i]);
-      if (v > peak) peak = v;
-    }
-    return Math.min(1, peak);
+    if (this.monitor) this.monitor.gain.value = this.masterVolume;
   }
 
   private createSlot(clip: MediaClip, url: string): Slot {
@@ -273,6 +279,12 @@ export class MediaPool {
       if (v > p) p = v;
     }
     return p;
+  }
+
+  /** Stereo peak levels (linear) of the master output. */
+  masterLevels(): [number, number] {
+    const tap = this.masterTap;
+    return tap ? [MediaPool.peak(tap.left, tap.buf), MediaPool.peak(tap.right, tap.buf)] : [0, 0];
   }
 
   /** Stereo peak levels (linear) of a track's bus. */
@@ -557,6 +569,7 @@ export class MediaPool {
   }
 
   dispose(): void {
+    this.offInputsClosed();
     this.reset();
     this.host.remove();
     void this.audioCtx?.close();
